@@ -22,28 +22,23 @@ void SmartHandController::menuSpeedRate()
   buttonPad.setControlerMode();
 }
 
-#ifdef NO_SPEED_MENU
 void SmartHandController::increaseSpeed(bool increase)
 {
   ta_MountStatus.updateMount();
   if (ta_MountStatus.isPushTo())
     return;
-  const char* string_list_Speed = T_GUIDE "\n" T_SLOW "\n" T_MEDIUM "\n" T_FAST "\n" T_MAX;
-  static unsigned char current_speed = 3;
   TeenAstroMountStatus::GuidingRate cur_GR = ta_MountStatus.getGuidingRate();
   if (cur_GR == TeenAstroMountStatus::GuidingRate::UNKNOW)
     return;
-  current_speed = static_cast<unsigned char>(cur_GR);
-  if (increase && cur_GR < TeenAstroMountStatus::MAX )
-  {    
-    m_client->setSpeed(current_speed + 1);
-  }
-  else if (!increase && cur_GR > TeenAstroMountStatus::GUIDING )
-  {
-    m_client->setSpeed(current_speed - 1);
-  }
+  const unsigned char current_speed = static_cast<unsigned char>(cur_GR);
+  bool changed = false;
+  if (increase && cur_GR < TeenAstroMountStatus::MAX)
+    changed = m_client->setSpeed(current_speed + 1) == LX200_VALUESET;
+  else if (!increase && cur_GR > TeenAstroMountStatus::GUIDING)
+    changed = m_client->setSpeed(current_speed - 1) == LX200_VALUESET;
+  if (changed)
+    ta_MountStatus.updateMount(true);
 }
-#endif
 
 void SmartHandController::menuTelActionPushTo()
 {

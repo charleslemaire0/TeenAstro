@@ -58,6 +58,10 @@ Außerhalb eines Menüs bewegen Nord, Süd, Ost und West den Tubus. Die aktuelle
 | Shift gehalten + West | **Teleskop-Einst.** |
 | Shift gehalten + F | **Fokusierer Einst.** |
 | Shift gehalten + f | **Fokusierer Aktion** |
+| F | Eine Stufe schneller, wenn kein Fokusierer verbunden ist |
+| f | Eine Stufe langsamer, wenn kein Fokusierer verbunden ist |
+
+Beim Verbinden prüft der Handkontroller, ob ein Fokusierer antwortet. Tut er das nicht, hebt **F** (F+) die Zentriergeschwindigkeit und **f** (F-) senkt sie, eine Stufe pro Druck: Guiding, Langsam, Mittel, Schnell, Max. Die Balken oben in der Anzeige folgen. Ist ein Fokusierer verbunden, bewegen diese beiden Tasten den Fokusierer.
 
 Im Menü:
 
@@ -481,7 +485,7 @@ Das Home- oder Parksymbol rechts in der Anzeige bestätigt den Zustand. Fehlt es
 
 Zwei verschiedene Stellen:
 
-- **Shift + Nord → Geschw. setzen** wählt die Tastengeschwindigkeit für die Sitzung: Guiding, Langsam, Mittel, Schnell, Max. Die hervorgehobene Zeile ist die aktive Stufe. Die Balken stehen in Kapitel 4. Das Bild zeigt die französische Firmware (**Réglage Vitesse**).
+- **Shift + Nord → Geschw. setzen** wählt die Tastengeschwindigkeit für die Sitzung: Guiding, Langsam, Mittel, Schnell, Max. Die hervorgehobene Zeile ist die aktive Stufe. Die Balken stehen in Kapitel 4. Das Bild zeigt die französische Firmware (**Réglage Vitesse**). Ist kein Fokusierer verbunden, ändern **F** und **f** dieselbe Geschwindigkeit, ohne das Menü zu öffnen.
 - **Motoren → Geschwindigkeit** legt fest, was diese fünf Stufen bedeuten, und welche beim Einschalten gilt.
 
 ![Geschwindigkeit setzen](images/screens/menu_speed.png)
@@ -655,7 +659,7 @@ Auf einer altazimutalen Montierung wird **2 Sterne Mech.** nicht angeboten. **Mo
 2. **Home** wählen, wenn die Anzeige den Modus abfragt.
 3. Das Steuergerät nimmt den Start an. Einen Stern aus der Liste wählen (benannte Sterne, über dem Horizont). Die Liste bleibt in der normalen Katalogreihenfolge. Jeder Stern zeigt rechts neben dem Namen eine Eignungsmarkierung von `*` bis `****`: mehr Sterne bedeuten eine bessere Wahl für die nächste Messung. Bereits in dieser Sitzung gemessene Sterne fehlen. Der Cursor öffnet auf dem besten verbleibenden Kandidaten; Nord und Süd blättern danach wie gewohnt im Katalog. Auf einer deutschen Montierung oder einer äquatorialen Gabel liegt eine gute Wahl in bequemer Höhe, deutlich neben dem Meridian, und weit von den schon genommenen Sternen. Nach dem ersten akzeptierten und neu zentrierten Stern ist die Pierseite bekannt: bei **4 Sterne** und bei den ersten drei Sternen von **3+3 Sterne** zeigt die Liste nur noch diese Pierseite (die andere Seite und der Streifen nahe dem Meridian entfallen). Nach dem Umschlag bei **3+3 Sterne** zeigt die Liste nur noch die gegenüberliegende Pierseite. Auf einer Alt-Azimut-Montierung, auch einer Alt-Azimut-Gabel, streut eine gute Wahl Azimut und Höhe, weg vom Zenit. Nach dem ersten Stern bleiben **4 Sterne** und die erste Hälfte von **3+3** im selben Himmelsbereich; nach dem Umschlag behält die Liste nur das gegenüberliegende Azimut.
 4. Der Tubus fährt. **Fahre zu**, dann **Neuzentrieren**. Wird der Goto abgelehnt (Grenzen, unter dem Horizont) oder brechen Sie den Schwenk ab (langes Shift oder eine andere Taste), öffnet sich die Sternliste wieder auf demselben Stern, damit Sie neu wählen oder denselben noch einmal nehmen können.
-5. Den Stern mit den Richtungstasten zentrieren. Ein **kurzer** Druck auf Shift übernimmt den Stern (**Stern hinzugefügt**). Zum Wechseln der Zentriergeschwindigkeit öffnet ein **langer** Druck auf Shift allein **Geschw. setzen** (Guiding, Langsam, Mittel, Schnell, Max). **Shift + Nord** oder **Shift + Süd** öffnen dasselbe Menü wie außerhalb der Ausrichtung.
+5. Den Stern mit den Richtungstasten zentrieren. Ein **kurzer** Druck auf Shift übernimmt den Stern (**Stern hinzugefügt**). Zum Wechseln der Zentriergeschwindigkeit öffnet ein **langer** Druck auf Shift allein **Geschw. setzen** (Guiding, Langsam, Mittel, Schnell, Max). **Shift + Nord** oder **Shift + Süd** öffnen dasselbe Menü wie außerhalb der Ausrichtung. Ist kein Fokusierer verbunden, hebt **F** diese Geschwindigkeit und **f** senkt sie, eine Stufe pro Druck.
 6. Den zweiten Stern wählen. Auf einer äquatorialen Montierung einen Stern weit vom ersten in Stundenwinkel und Deklination bevorzugen. Auf einer Alt-Azimut-Montierung weit in Azimut und Höhe. Die Markierungen `*`…`****` und der Startcursor helfen bei der Wahl; schon verwendete Sterne sind aus der Liste verschwunden. Dasselbe Zentrieren: kurzes Shift bestätigt, langes Shift ändert die Geschwindigkeit.
 7. Bei Erfolg wird das Modell gerechnet. Der Handkontroller zeigt **Ausrichtung** / **Erfolg**, dann den Rest (bei **4 Sterne** und **3+3 Sterne** der starre RMS über alle Sterne, nicht die alte Zwei-Stern-Prüfung), dann (bei diesen Sitzungen) die Kopfgeometrie (CH, NP, ID). Jeder dieser Bildschirme bleibt, bis eine Taste gedrückt wird. **Speichern** schreibt es in den Speicher. Bei **4 Sterne** und **3+3 Sterne** kopiert es auch das veröffentlichte CH und NP nach **Montierungsfehler**, damit ein späteres **2 Sterne** mit Montierungsfehler AN (und die Web-Seite Montierung) dieselben Zahlen behält. Der AN/AUS-Schalter von Montierungsfehler selbst wird nicht geändert. Ohne Speichern geht das Modell beim nächsten Park oder beim Abschalten verloren, je nachdem ob geparkt wird: das Wiki der Gruppe erinnert daran, am Ende der Prozedur zu parken, um das Ergebnis zu behalten. **Speichern** im Menü Ausrichten schreibt es ausdrücklich.
 
@@ -736,7 +740,7 @@ Action("AlignSave", "")
 
 Eine Synchronisierung nach dem Speichern korrigiert nur die aktuelle Zeigerichtung. **AutoAlign** erneut, **AlignStart** erneut, oder **Löschen**, setzt das Modell zurück. Solange das Programm Sterne übernimmt, den Handkontroller in Ruhe lassen.
 
-Fordert ein Programm dagegen, jeden Stern nachzuzentrieren, zeigt die Anzeige **Fern-Ausricht.** und den Namen des verlangten Sterns. Ein kurzer Druck auf Shift übernimmt den Stern. Ein langer Druck auf Shift, allein oder mit Nord oder Süd, öffnet **Geschw. setzen**.
+Fordert ein Programm dagegen, jeden Stern nachzuzentrieren, zeigt die Anzeige **Fern-Ausricht.** und den Namen des verlangten Sterns. Ein kurzer Druck auf Shift übernimmt den Stern. Ein langer Druck auf Shift, allein oder mit Nord oder Süd, öffnet **Geschw. setzen**. Ist kein Fokusierer verbunden, ändern **F** und **f** diese Geschwindigkeit direkt.
 
 ### Welches Sternpaar
 
@@ -937,7 +941,7 @@ Die Guiding-Geschwindigkeit so wählen, dass der Stern bei einem Impuls von eine
 
 ## 22. Fokus
 
-Ist kein Fokusierer verbunden, zeigen Shift + F oder Shift + f **Fokusierer** / **Nicht verbunden**.
+Ist kein Fokusierer verbunden, ändern **F** und **f** die Zentriergeschwindigkeit, eine Stufe pro Druck. Shift + F oder Shift + f zeigen weiter **Fokusierer** / **Nicht verbunden**.
 
 **Fokusierer Aktion** (Shift + f): bereits gespeicherte benannte Positionen, **Goto**, **Synchronisierung**, **Park**, **Sperre**. Die Wahl einer benannten Position fährt den Fokusierer dorthin. **Synchronisierung** erklärt die aktuelle Lage zur Referenz. **Park** stellt den Fokusierer auf seine Parkposition.
 
@@ -1114,7 +1118,7 @@ Gibt es schon ein Modell und hat sich die Aufstellung nicht bewegt: **Goto → K
 
 Sonst eine Zweistern-Ausrichtung von Home (Kapitel 15), mit zwei benannten Sternen, hoch und weit auseinander:
 
-1. Erster Stern: Wega, in der Leier (auf eine hohe `****`-Markierung achten). Der Tubus fährt, die Anzeige sagt **Fahre zu**, dann **Neuzentrieren**. Zentrieren. Kurzer Druck auf Shift: **Stern hinzugefügt**. Langes Shift öffnet **Geschw. setzen**, wenn ein langsamerer Schritt nötig ist.
+1. Erster Stern: Wega, in der Leier (auf eine hohe `****`-Markierung achten). Der Tubus fährt, die Anzeige sagt **Fahre zu**, dann **Neuzentrieren**. Zentrieren. Kurzer Druck auf Shift: **Stern hinzugefügt**. Langes Shift öffnet **Geschw. setzen**, wenn ein langsamerer Schritt nötig ist. Ohne Fokusierer ändern **F** und **f** diese Geschwindigkeit.
 2. Zweiter Stern: Atair, im Adler. Er liegt weit von Wega im Stundenwinkel; Wega ist nicht mehr in der Liste. Dieselbe Zentrierung, kurzes Shift zum Bestätigen.
 3. Die Erfolgs- und Fehlerbildschirme lesen (jeder wartet auf eine Taste). **Speichern**. Das Ausrichtungssymbol bestätigt, dass das Modell gespeichert ist.
 
@@ -1199,6 +1203,8 @@ Zeilen in Klammern erscheinen nur im genannten Fall.
 - Spiral
 
 **Shift + Nord — Geschw. setzen**: Guiding, Langsam, Mittel, Schnell, Max
+
+**F / f** (kein Fokusierer): eine Stufe schneller / langsamer, dieselben fünf Geschwindigkeiten
 
 **Shift + West — Teleskop-Einst.** (Administrator)
 

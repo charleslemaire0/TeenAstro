@@ -58,6 +58,10 @@ Outside a menu, North, South, East, and West move the tube. The current speed is
 | Shift held + West | **Telescope Settings** |
 | Shift held + F | **Focuser Settings** |
 | Shift held + f | **Focuser Action** |
+| F | One step faster, when no focuser is connected |
+| f | One step slower, when no focuser is connected |
+
+On connection the hand controller checks whether a focuser answers. If none does, **F** (F+) raises the recentering speed and **f** (F-) lowers it, one step per press: Guiding, Slow, Medium, Fast, Max. The bars at the top of the display follow. With a focuser connected, those two buttons move the focuser.
 
 Inside a menu:
 
@@ -481,7 +485,7 @@ The home or park icon on the right of the display confirms the state. If it is m
 
 Two different places:
 
-- **Shift + North → Set Speed** chooses the button speed for the session: Guiding, Slow, Medium, Fast, Max. The highlighted line is the active step. The bars are explained in chapter 4. The picture shows the French firmware (**Réglage Vitesse**).
+- **Shift + North → Set Speed** chooses the button speed for the session: Guiding, Slow, Medium, Fast, Max. The highlighted line is the active step. The bars are explained in chapter 4. The picture shows the French firmware (**Réglage Vitesse**). If no focuser is connected, **F** and **f** step that same speed up and down without opening the menu.
 - **Motors → Speed** defines what those five steps mean, plus the speed selected at power-on.
 
 ![Set Speed](images/screens/menu_speed.png)
@@ -655,7 +659,7 @@ On an alt-azimuth mount, **2 Stars Mech.** is not offered. **Mount error** stays
 2. Choose **Home** when the display asks for the mode.
 3. The main unit accepts the start. Pick a star from the list (named stars, above the horizon). The list stays in normal catalog order. Each star shows a suitability mark on the right of its name, from `*` to `****`: more stars mean a better pick for the next alignment measurement. Stars already measured in this session are hidden. The cursor opens on the best remaining candidate; North and South then browse the catalog as usual. On a German equatorial or an equatorial fork a good pick is at a comfortable altitude, well off the meridian, and far from the stars already taken. After the first star is accepted and recentered, the pier side is known: for **4 Stars** and for the first three stars of **3+3 Stars**, the list shows only that pier side (the other side and the strip near the meridian are removed). After the flip in **3+3 Stars**, the list shows only the opposite pier side. On an alt-azimuth mount, including an alt-azimuth fork, a good pick spreads azimuth and altitude, away from the zenith. After the first star, **4 Stars** and the first half of **3+3 Stars** stay in the same part of the sky; after the flip the list keeps only the opposite azimuth.
 4. The tube slews. **Slewing to**, then **Recenter**, is shown. If the goto is rejected (limits, below horizon) or you abort the slew (long Shift or another key), the star list reopens on that same star so you can pick again or choose another.
-5. Center the star with the direction buttons. A **short** press on Shift accepts the star (**Star added**). To change the recentering speed, a **long** press on Shift alone opens **Set Speed** (Guiding, Slow, Medium, Fast, Max). **Shift + North** or **Shift + South** open the same menu, as outside alignment.
+5. Center the star with the direction buttons. A **short** press on Shift accepts the star (**Star added**). To change the recentering speed, a **long** press on Shift alone opens **Set Speed** (Guiding, Slow, Medium, Fast, Max). **Shift + North** or **Shift + South** open the same menu, as outside alignment. If no focuser is connected, **F** raises that speed and **f** lowers it, one step per press.
 6. Pick the second star. On an equatorial mount prefer one far from the first in hour angle and declination. On an alt-azimuth mount prefer one far in azimuth and altitude. The suitability marks (`*`…`****`) and the starting cursor guide that choice; already-used stars are gone from the list. Same recentering: short Shift accepts, long Shift changes speed.
 7. On success the model is computed. The hand controller shows **Alignment** / **Success**, then the residual (for **4 Stars** and **3+3 Stars** that is the rigid RMS over all stars, not the old two-star check), then (for those rigid sessions) the head geometry (CH, NP, ID). Each of those screens stays until you press a key. **Save** writes the model to memory. For **4 Stars** and **3+3 Stars**, it also copies the published CH and NP into **Mount error**, so a later **2 Stars** with Mount error On (and the web Mount page) keep those numbers. The Mount error On/Off switch itself is not changed. Without a save the model is lost at the next park or power-off, depending on whether you park: the group wiki reminds you to park at the end of the procedure to keep the result. **Save** in the Align menu does that write explicitly.
 
@@ -736,7 +740,7 @@ Repeat **AlignAccept** for stars 1 through 6, each time with that star's solved 
 
 A sync once the model is saved only corrects the current pointing. **AutoAlign** again, **AlignStart** again, or **Clear**, resets the model. While the program is accepting stars, leave the hand controller alone.
 
-When a program instead asks you to recenter each star, the display shows **Remote Align** and the name of the requested star. A short press on Shift accepts the star. A long press on Shift, alone or with North or South, opens **Set Speed**.
+When a program instead asks you to recenter each star, the display shows **Remote Align** and the name of the requested star. A short press on Shift accepts the star. A long press on Shift, alone or with North or South, opens **Set Speed**. If no focuser is connected, **F** and **f** step that speed directly.
 
 ### Which pair of stars
 
@@ -937,7 +941,7 @@ Set the guiding speed so that the star moves clearly on a one-second pulse, with
 
 ## 22. Focuser
 
-If no focuser is connected, Shift + F or Shift + f shows **Focuser** / **Not Connected**.
+If no focuser is connected, **F** and **f** change the recentering speed, one step per press. Shift + F or Shift + f still shows **Focuser** / **Not Connected**.
 
 **Focuser Action** (Shift + f): named positions already stored, **Goto**, **Sync**, **Park**, **Lock**. Choosing a named position sends the focuser there. **Sync** declares that the current position is the reference. **Park** sends the focuser to its park position.
 
@@ -1114,7 +1118,7 @@ If a model already exists and the polar alignment has not moved: **Goto → Cata
 
 Otherwise, a two-star alignment from home (chapter 15), with two named stars, high, and far apart:
 
-1. First star: Vega, in Lyra (look for a high `****` mark). The tube moves, the screen says **Slewing to** then **Recenter**. Center it. Short press on Shift: **Star added**. Long Shift opens **Set Speed** if you need a slower step.
+1. First star: Vega, in Lyra (look for a high `****` mark). The tube moves, the screen says **Slewing to** then **Recenter**. Center it. Short press on Shift: **Star added**. Long Shift opens **Set Speed** if you need a slower step. With no focuser, **F** and **f** step that speed.
 2. Second star: Altair, in Aquila. It is far from Vega in hour angle; Vega is no longer in the list. Same recentering, short Shift to accept.
 3. Read the success and error screens (each waits for a key). **Save**. The alignment icon confirms that the model is stored.
 
@@ -1199,6 +1203,8 @@ Lines in parentheses appear only in the case indicated.
 - Spiral
 
 **Shift + North — Set Speed**: Guiding, Slow, Medium, Fast, Max
+
+**F / f** (no focuser): one step faster / slower, the same five speeds
 
 **Shift + West — Telescope Settings** (administrator)
 

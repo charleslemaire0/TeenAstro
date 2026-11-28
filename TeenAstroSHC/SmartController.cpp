@@ -741,6 +741,13 @@ void SmartHandController::manualMove(bool &moving)
             }
           }
         }
+        else if (!ta_MountStatus.hasFocuser())
+        {
+          // No focuser at connection: F+ / F- step the recenter speed.
+          // In controller mode a press is LONGPRESSTART (press time is 5 ms).
+          if (eventbuttons[k] == E_CLICK || eventbuttons[k] == E_LONGPRESSTART)
+            increaseSpeed(k == 5);
+        }
         else if (!focuserlocked)
         {
           LX200RETURN r = (k == 5) ? m_client->focuserPadMoveOut() : m_client->focuserPadMoveIn();

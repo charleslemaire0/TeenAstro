@@ -106,9 +106,8 @@ private:
   void menuTelActionPushTo();
   void menuTelActionPushToGoto();
   void menuSpeedRate();
-  #ifdef NO_SPEED_MENU
+  /// One step of the recenter rate (Guiding … Max). F+ passes true, F- passes false.
   void increaseSpeed(bool increase);
-  #endif
   /// During align recenter: long Shift (alone or +N/S) → Set Speed. Returns true if handled.
   bool handleAlignRecenterSpeed();
   void acceptAlignStar();

@@ -58,6 +58,10 @@ Hors menu, Nord, Sud, Est et Ouest déplacent le tube. La vitesse en cours est r
 | Shift maintenu + Ouest | **Param. Télescope** |
 | Shift maintenu + F | **Param. Focuser** |
 | Shift maintenu + f | **Action M.A.P.** |
+| F | Un cran plus vite, si aucun focuser n'est connecté |
+| f | Un cran plus lent, si aucun focuser n'est connecté |
+
+À la connexion, la raquette vérifie si un focuser répond. S'il n'y en a pas, **F** (F+) monte la vitesse de recentrage et **f** (F-) la baisse, d'un cran par appui : Guidage, Lente, Moyenne, Rapide, Max. Les barres en haut de l'écran suivent. Avec un focuser connecté, ces deux boutons déplacent le focuser.
 
 Dans un menu :
 
@@ -479,7 +483,7 @@ L'icône maison ou parc à droite de l'écran confirme l'état. Si elle est abse
 
 Deux endroits distincts :
 
-- **Shift + Nord → Réglage Vitesse** choisit la vitesse des boutons pour la séance : Guidage, Lente, Moyenne, Rapide, Max. La ligne en surbrillance est le cran actif. Le détail des barres est au chapitre 4.
+- **Shift + Nord → Réglage Vitesse** choisit la vitesse des boutons pour la séance : Guidage, Lente, Moyenne, Rapide, Max. La ligne en surbrillance est le cran actif. Le détail des barres est au chapitre 4. Si aucun focuser n'est connecté, **F** et **f** changent cette même vitesse sans ouvrir le menu.
 - **Moteurs → Vitesse** définit ce que valent ces cinq crans, plus la vitesse retenue au démarrage.
 
 ![Réglage Vitesse](images/screens/menu_speed.png)
@@ -653,7 +657,7 @@ Sur une altazimutale, **2 étoiles méca.** n'est pas proposé. **Erreur monture
 2. Choisissez **Home** quand l'écran demande le mode.
 3. L'unité principale accepte le départ. Choisissez une étoile dans la liste (étoiles nommées, au-dessus de l'horizon). La liste reste dans l'ordre normal du catalogue. Chaque étoile affiche à droite du nom une note de pertinence, de `*` à `****` : plus il y a d'étoiles, meilleur est le choix pour la prochaine mesure. Les étoiles déjà mesurées dans la séance sont absentes. Le curseur s'ouvre sur la meilleure candidate restante ; Nord et Sud parcourent ensuite le catalogue comme d'habitude. Sur une équatoriale allemande ou une fourche équatoriale, un bon choix est à une hauteur confortable, loin du méridien, et loin des étoiles déjà prises. Après la première étoile validée et recentrée, le côté de pilier est connu : pour **4 étoiles** et pour les trois premières du **3+3 étoiles**, la liste ne montre plus que ce côté (l'autre côté et la bande près du méridien sont retirés). Après le retournement du **3+3 étoiles**, la liste ne montre que le côté opposé. Sur une monture alt-azimutale, y compris une fourche alt-azimutale, un bon choix écarte azimut et hauteur, loin du zénith. Après la première étoile, **4 étoiles** et la première moitié du **3+3** restent dans la même partie du ciel ; après le retournement la liste ne garde que l'azimut opposé.
 4. Le tube part. Le message **Pointe vers** puis **Recentre** s'affiche. Si le goto est refusé (limites, sous l'horizon) ou si vous interrompez le pointage (Shift long ou une autre touche), la liste des étoiles se rouvre sur la même étoile pour en choisir une autre ou recommencer.
-5. Centrez l'étoile avec les boutons de direction. Un appui **court** sur Shift valide l'étoile (**Étoile ajoutée**). Pour changer la vitesse de recentrage, un appui **long** sur Shift seul ouvre **Réglage Vitesse** (Guidage, Lente, Moyenne, Rapide, Max). **Shift + Nord** ou **Shift + Sud** ouvrent le même menu, comme hors alignement.
+5. Centrez l'étoile avec les boutons de direction. Un appui **court** sur Shift valide l'étoile (**Étoile ajoutée**). Pour changer la vitesse de recentrage, un appui **long** sur Shift seul ouvre **Réglage Vitesse** (Guidage, Lente, Moyenne, Rapide, Max). **Shift + Nord** ou **Shift + Sud** ouvrent le même menu, comme hors alignement. Si aucun focuser n'est connecté, **F** monte cette vitesse et **f** la baisse, d'un cran par appui.
 6. Choisissez la seconde étoile. Sur une monture équatoriale, privilégiez une étoile éloignée de la première en angle horaire et en déclinaison. Sur une monture alt-azimutale, éloignée en azimut et en hauteur. Les notes `*`…`****` et le curseur de départ guident ce choix ; les étoiles déjà utilisées ont disparu de la liste. Même recentrage : Shift court pour valider, Shift long pour la vitesse.
 7. En cas de succès, le modèle est calculé. La raquette affiche **Alignement** / **Succès**, puis le résidu (pour **4 étoiles** et **3+3 étoiles**, c'est le RMS rigide sur toutes les étoiles, pas l'ancien contrôle à deux étoiles), puis (pour ces séances) la géométrie de tête (CH, NP, ID). Chacun de ces écrans reste jusqu'à un appui sur une touche. **Sauver** l'écrit en mémoire. Pour **4 étoiles** et **3+3 étoiles**, il copie aussi le CH et le NP publiés dans **Erreur monture**, pour qu'un **2 Étoiles** ultérieur avec Erreur monture ON (et la page Monture du web) gardent ces nombres. L'interrupteur ON/OFF d'Erreur monture n'est pas modifié. Sans sauvegarde, le modèle est perdu au prochain parc ou à la coupure, selon que vous parquez ou non : le wiki du groupe rappelle de parquer en fin de procédure pour conserver le résultat. La commande **Sauver** du menu Aligner fait cette écriture explicitement.
 
@@ -734,7 +738,7 @@ Répétez **AlignAccept** pour les étoiles 1 à 6, chaque fois avec les coordon
 
 Une synchro une fois le modèle sauvé ne corrige que le pointage courant. Relancer **AutoAlign**, relancer **AlignStart**, ou **Effacer**, réinitialise le modèle. Pendant que le programme accepte les étoiles, laissez la raquette tranquille.
 
-Quand un programme vous demande au contraire de recentrer chaque étoile, l'écran passe en **Align. distant** et affiche le nom de l'étoile demandée. Un Shift court valide l'étoile. Un Shift long, seul ou avec Nord ou Sud, ouvre **Réglage Vitesse**.
+Quand un programme vous demande au contraire de recentrer chaque étoile, l'écran passe en **Align. distant** et affiche le nom de l'étoile demandée. Un Shift court valide l'étoile. Un Shift long, seul ou avec Nord ou Sud, ouvre **Réglage Vitesse**. Si aucun focuser n'est connecté, **F** et **f** changent cette vitesse directement.
 
 ### Quelle paire d'étoiles
 
@@ -935,7 +939,7 @@ Réglez la vitesse de guidage pour que l'étoile se déplace franchement sur une
 
 ## 22. Mise au point
 
-Si aucun focuser n'est connecté, Shift + F ou Shift + f affiche **Focuser** / **pas Connecté**.
+Si aucun focuser n'est connecté, **F** et **f** changent la vitesse de recentrage, d'un cran par appui. Shift + F ou Shift + f affiche toujours **Focuser** / **pas Connecté**.
 
 **Action M.A.P.** (Shift + f) : positions nommées déjà enregistrées, **Goto**, **Synchro**, **Parc**, **Verrouiller**. Choisir une position nommée y envoie le focuser. **Synchro** déclare que la position actuelle est la référence. **Parc** range le focuser à sa position de parc.
 
@@ -1112,7 +1116,7 @@ S'il existe déjà un modèle et que la mise en station n'a pas bougé : **Goto 
 
 Sinon, alignement à deux étoiles depuis la maison (chapitre 15), avec deux étoiles nommées, hautes, et éloignées l'une de l'autre :
 
-1. Première étoile : Véga, dans la Lyre (visez une note `****` élevée). Le tube part, l'écran dit **Pointe vers** puis **Recentre**. Centrez. Appui court sur Shift : **Étoile ajoutée**. Shift long ouvre **Réglage Vitesse** s'il faut un cran plus lent.
+1. Première étoile : Véga, dans la Lyre (visez une note `****` élevée). Le tube part, l'écran dit **Pointe vers** puis **Recentre**. Centrez. Appui court sur Shift : **Étoile ajoutée**. Shift long ouvre **Réglage Vitesse** s'il faut un cran plus lent. Sans focuser, **F** et **f** changent cette vitesse.
 2. Seconde étoile : Altaïr, dans l'Aigle. Elle est loin de Véga en angle horaire ; Véga n'est plus dans la liste. Même recentrage, Shift court pour valider.
 3. Lisez les écrans de succès et d'erreur (chacun attend une touche). **Sauver**. L'icône d'alignement confirme que le modèle est en mémoire.
 
@@ -1197,6 +1201,8 @@ Les lignes entre parenthèses n'apparaissent que dans le cas indiqué.
 - Spirale
 
 **Shift + Nord — Réglage Vitesse** : Guidage, Lente, Moyenne, Rapide, Max
+
+**F / f** (pas de focuser) : un cran plus vite / plus lent, les mêmes cinq vitesses
 
 **Shift + Ouest — Param. Télescope** (administrateur)
 
