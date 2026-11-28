@@ -49,7 +49,37 @@ void CoordConv::setT(float m11, float m12, float m13, float m21, float m22, floa
 }
 
 void CoordConv::setTinvFromT() {
-  invert(Tinv, T);
+  double R[3][3];
+  const double det = determinant(T);
+  if (det > 1e-12 && isfinite(det))
+  {
+    // T comes out of EEPROM as nine single-precision floats; polish it back onto
+    // SO(3) in double precision so T^T == T^{-1} to machine epsilon.
+    copy(R, T);
+    for (int it = 0; it < 6; it++)
+    {
+      double invR[3][3], invRt[3][3];
+      invert(invR, R);
+      transpose(invRt, invR);
+      double diff = 0.0;
+      for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++)
+        {
+          const double next = 0.5 * (R[i][j] + invRt[i][j]);
+          const double d = fabs(next - R[i][j]);
+          if (d > diff) diff = d;
+          R[i][j] = next;
+        }
+      if (diff < 1e-15)
+        break;
+    }
+    copy(T, R);
+    transpose(Tinv, T);
+  }
+  else
+  {
+    invert(Tinv, T);
+  }
 }
 
 double CoordConv::polErrorDeg(double latRad, PolarErrSel sel) const {
@@ -287,24 +317,63 @@ void CoordConv::buildTransformations() {
   multiply(test, T, Tinv);
   printV("test", test);
 
-  // now compute the optimal rotation matrix:
-  getsvd(Tinv, u, v);
-  printV("u", u);
-  printV("v", v);
+  // Compute the nearest proper rotation (orthogonal polar factor U * V^T) in
+  // double precision via Higham's iteration R_{k+1} = 0.5 * (R_k + R_k^{-T}).
+  // svd3 runs in 32-bit float and leaves ~0.6" of rotation error and a ~3e-7
+  // non-orthogonality; keep it only as the fallback for degenerate inputs.
+  bool polished = false;
+  const double detRaw = determinant(Tinv);
+  if (detRaw > 1e-12 && isfinite(detRaw))
+  {
+    double R[3][3];
+    copy(R, Tinv);
+    polished = true;
+    for (int it = 0; it < 10; it++)
+    {
+      const double d = determinant(R);
+      if (!(fabs(d) > 1e-15) || !isfinite(d))
+      {
+        polished = false;
+        break;
+      }
+      double invR[3][3], invRt[3][3];
+      invert(invR, R);
+      transpose(invRt, invR);
+      double diff = 0.0;
+      for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++)
+        {
+          const double next = 0.5 * (R[i][j] + invRt[i][j]);
+          const double step = fabs(next - R[i][j]);
+          if (step > diff) diff = step;
+          R[i][j] = next;
+        }
+      if (diff < 1e-15)
+        break;
+    }
+    if (polished)
+      copy(Tinv, R);
+  }
+  if (!polished)
+  {
+    getsvd(Tinv, u, v);
+    printV("u", u);
+    printV("v", v);
 
-  double du = determinant(u);
-  double dv = determinant(v);
+    double du = determinant(u);
+    double dv = determinant(v);
 
-  double tmp[3][3];
-  double vt[3][3];
-  double diag[3][3];
-  transpose(vt, v);
-  getIdentityMatrix(diag);
+    double tmp[3][3];
+    double vt[3][3];
+    double diag[3][3];
+    transpose(vt, v);
+    getIdentityMatrix(diag);
 
-  diag[2][2] = du * dv;
-  printV("diag", diag);
-  multiply(tmp, diag, vt);
-  multiply(Tinv, u, tmp);
+    diag[2][2] = du * dv;
+    printV("diag", diag);
+    multiply(tmp, diag, vt);
+    multiply(Tinv, u, tmp);
+  }
   printV("Tinv", Tinv);
   transpose(T, Tinv);
   multiply(test, T, Tinv);
@@ -838,5 +907,178 @@ bool CoordConv::fitRigidWork(double *rmsOut, int *iterOut, unsigned char minStar
   if (rmsOut) *rmsOut = bestRms;
   if (iterOut) *iterOut = iter;
   return true;
+}
+
+void CoordConv::axisTrackingRates(double latRad, double axis1Rad, double axis2Rad,
+                                  LA3::RefrOpt refrTrack, double rateHA, double rateDEC,
+                                  double &outRateA1, double &outRateA2) const
+{
+  // 1. Instrument pointing unit vector d_in (row 0 of the HeadGeom chain).
+  double d_in[3];
+  HeadGeom::forward(d_in, -axis1Rad, axis2Rad, head);
+
+  // 2. Apparent horizontal pointing vector d_app = d_in * T.
+  double d_app[3] = {
+    d_in[0] * T[0][0] + d_in[1] * T[1][0] + d_in[2] * T[2][0],
+    d_in[0] * T[0][1] + d_in[1] * T[1][1] + d_in[2] * T[2][1],
+    d_in[0] * T[0][2] + d_in[1] * T[1][2] + d_in[2] * T[2][2]
+  };
+  LA3::normalize(d_app, d_app);
+
+  const double cosAltApp = hypot(d_app[0], d_app[1]);
+  const double altApp = atan2(d_app[2], cosAltApp);
+
+  // 3. Topocentric horizontal pointing vector d_topo (exact inverse of Saemundsson).
+  double altTopo = altApp;
+  if (refrTrack.use && altApp >= -0.06)
+  {
+    LA3::Apparent2Topocentric(altTopo, refrTrack);
+    for (int it = 0; it < 2; it++)
+    {
+      double f = altTopo;
+      LA3::Topocentric2Apparent(f, refrTrack);
+      altTopo -= (f - altApp);
+    }
+  }
+
+  double d_topo[3];
+  if (cosAltApp > 1e-15)
+  {
+    const double scaleXY = cos(altTopo) / cosAltApp;
+    d_topo[0] = d_app[0] * scaleXY;
+    d_topo[1] = d_app[1] * scaleXY;
+    d_topo[2] = sin(altTopo);
+  }
+  else
+  {
+    d_topo[0] = 0.0;
+    d_topo[1] = 0.0;
+    d_topo[2] = (d_app[2] >= 0.0) ? 1.0 : -1.0;
+  }
+
+  // 4. Equatorial pointing vector d_eq = [cosDec cosHa, cosDec sinHa, sinDec]
+  //    and its velocity v_eq in sidereal rate units (1 unit = 15"/s).
+  const double sLat = sin(latRad), cLat = cos(latRad);
+  const double d_eq[3] = {
+    d_topo[0] * sLat + d_topo[2] * cLat,
+    d_topo[1],
+    -d_topo[0] * cLat + d_topo[2] * sLat
+  };
+
+  const double wHA = rateHA;
+  const double wDEC = rateDEC / 15.0;
+  double v_eq[3] = {
+    -wHA * d_eq[1],
+     wHA * d_eq[0],
+     0.0
+  };
+  if (wDEC != 0.0)
+  {
+    const double cosDec = hypot(d_eq[0], d_eq[1]);
+    if (cosDec > 1e-15)
+    {
+      const double cHa = d_eq[0] / cosDec;
+      const double sHa = d_eq[1] / cosDec;
+      v_eq[0] -= wDEC * d_eq[2] * cHa;
+      v_eq[1] -= wDEC * d_eq[2] * sHa;
+      v_eq[2] += wDEC * cosDec;
+    }
+    else
+    {
+      v_eq[0] -= wDEC * d_eq[2];
+    }
+  }
+
+  // 5. Topocentric horizontal velocity v_topo.
+  const double v_topo[3] = {
+    v_eq[0] * sLat - v_eq[2] * cLat,
+    v_eq[1],
+    v_eq[0] * cLat + v_eq[2] * sLat
+  };
+
+  // 6. Apparent horizontal velocity v_app (differential atmospheric refraction).
+  double v_app[3];
+  if (!refrTrack.use || altTopo < -0.06)
+  {
+    v_app[0] = v_topo[0];
+    v_app[1] = v_topo[1];
+    v_app[2] = v_topo[2];
+  }
+  else
+  {
+    const double eps = 1e-5;
+    double aPlus = altTopo + eps, aMinus = altTopo - eps;
+    LA3::Topocentric2Apparent(aPlus, refrTrack);
+    LA3::Topocentric2Apparent(aMinus, refrTrack);
+    const double dAltRatio = (aPlus - aMinus) / (2.0 * eps);
+
+    const double cosAltTopo = hypot(d_topo[0], d_topo[1]);
+    if (cosAltTopo > 1e-12)
+    {
+      const double hx = d_topo[0] / cosAltTopo;
+      const double hy = d_topo[1] / cosAltTopo;
+      const double v_rad = hx * v_topo[0] + hy * v_topo[1];
+      const double v_tan_x = v_topo[0] - v_rad * hx;
+      const double v_tan_y = v_topo[1] - v_rad * hy;
+      const double dAltTopo = cosAltTopo * v_topo[2] - sin(altTopo) * v_rad;
+      const double dAltApp = dAltRatio * dAltTopo;
+      const double tanScale = cos(altApp) / cosAltTopo;
+      v_app[0] = v_tan_x * tanScale - sin(altApp) * dAltApp * hx;
+      v_app[1] = v_tan_y * tanScale - sin(altApp) * dAltApp * hy;
+      v_app[2] = cos(altApp) * dAltApp;
+    }
+    else
+    {
+      v_app[0] = v_topo[0] * dAltRatio;
+      v_app[1] = v_topo[1] * dAltRatio;
+      v_app[2] = 0.0;
+    }
+  }
+
+  // 7. Instrument-frame velocity v_in = v_app * T^T.
+  const double v_in[3] = {
+    v_app[0] * T[0][0] + v_app[1] * T[0][1] + v_app[2] * T[0][2],
+    v_app[0] * T[1][0] + v_app[1] * T[1][1] + v_app[2] * T[1][2],
+    v_app[0] * T[2][0] + v_app[1] * T[2][1] + v_app[2] * T[2][2]
+  };
+
+  // 8. Solve the 2x2 HeadGeom tangent system for (d(axis1)/dt, d(axis2)/dt).
+  const double cc = cos(head.cone);
+  const double cn = cos(head.perp), sn = sin(head.perp);
+  const double psi = axis2Rad + head.idx2;
+  const double cp = cos(psi), sp = sin(psi);
+  const double ca = cos(axis1Rad), sa = sin(axis1Rad);
+
+  const double p1[3] = { -d_in[1], d_in[0], 0.0 };
+  const double dw0 = -cc * sp;
+  const double dw1 = -cc * cp * sn;
+  const double dw2 =  cc * cp * cn;
+  const double p2[3] = {
+    dw0 * ca - dw1 * sa,
+    dw0 * sa + dw1 * ca,
+    dw2
+  };
+
+  const double g11 = LA3::dotProduct(p1, p1);
+  const double g12 = LA3::dotProduct(p1, p2);
+  const double g22 = LA3::dotProduct(p2, p2);
+  const double b1  = LA3::dotProduct(p1, v_in);
+  const double b2  = LA3::dotProduct(p2, v_in);
+  const double det = g11 * g22 - g12 * g12;
+  if (det > 1e-20)
+  {
+    outRateA1 = ( b1 * g22 - b2 * g12) / det;
+    outRateA2 = (-b1 * g12 + b2 * g11) / det;
+  }
+  else
+  {
+    // Exact mechanical pole (d_in along +-Z_in): pointing is invariant under axis1,
+    // so only the field-rotation rate along the mount's polar axis remains.
+    // Project the sky's polar spin onto the mechanical axis1 (+Z_in in T):
+    const double z_ho[3] = { T[2][0], T[2][1], T[2][2] };
+    const double z_eq_z = -z_ho[0] * cLat + z_ho[2] * sLat;
+    outRateA1 = wHA * z_eq_z;
+    outRateA2 = (g22 > 1e-20) ? (b2 / g22) : 0.0;
+  }
 }
 

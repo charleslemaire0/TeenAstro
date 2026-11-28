@@ -141,7 +141,7 @@ void Mount::setTrackingRate(double rHA, double rDEC)
 void Mount::rateFromMovingTarget(Coord_EQ& EQprev, Coord_EQ& EQnext, double TimeRange, PoleSide side, bool refr,
   double& A1_trackingRate, double& A2_trackingRate)
 {
-  LA3::RefrOpt rop = { refraction.forTracking, 10, 101 };
+  LA3::RefrOpt rop = refr ? refrOptForTracking() : LA3::RefrOpt{ false, 10.0, 1010.0 };
   const bool beyond = side >= POLE_OVER;
   Coord_IN INprev = EQprev.To_Coord_IN(*localSite.latitude() * DEG_TO_RAD, rop, alignment.conv.Tinv, alignment.conv.head, beyond);
   Coord_IN INnext = EQnext.To_Coord_IN(*localSite.latitude() * DEG_TO_RAD, rop, alignment.conv.Tinv, alignment.conv.head, beyond);
@@ -159,34 +159,20 @@ void Mount::rateFromMovingTarget(Coord_EQ& EQprev, Coord_EQ& EQnext, double Time
 
 void Mount::doCompensationCalc()
 {
-  const double TimeRange = 60.0;
-  double HA_now = 0.0, Dec_now = 0.0, DriftHA = 0.0, DriftDEC = 0.0, RateA1 = 0.0, RateA2 = 0.0;
   if (!tracking.sideralTracking)
   {
     axes.staA1.RequestedTrackingRate = 0.;
     axes.staA2.RequestedTrackingRate = 0.;
     return;
   }
-  DriftHA = tracking.RequestedTrackingRateHA * TimeRange * 15 / 3600;
-  DriftDEC = tracking.RequestedTrackingRateDEC * TimeRange / 3600;
-  PoleSide side_tmp;
-  if (isMovingTo())
-  {
-    Coord_EQ EQ_T = getEquTarget(*localSite.latitude() * DEG_TO_RAD);
-    HA_now = EQ_T.Ha() * RAD_TO_DEG;
-    Dec_now = EQ_T.Dec() * RAD_TO_DEG;
-    side_tmp = getTargetPoleSide();
-  }
-  else
-  {
-    Coord_EQ EQ_T = getEqu(*localSite.latitude() * DEG_TO_RAD);
-    HA_now = EQ_T.Ha() * RAD_TO_DEG;
-    Dec_now = EQ_T.Dec() * RAD_TO_DEG;
-    side_tmp = getPoleSide();
-  }
-  Coord_EQ EQ_prev(0, (Dec_now - DriftDEC) * DEG_TO_RAD, (HA_now - DriftHA) * DEG_TO_RAD);
-  Coord_EQ EQ_next(0, (Dec_now + DriftDEC) * DEG_TO_RAD, (HA_now + DriftHA) * DEG_TO_RAD);
-  rateFromMovingTarget(EQ_prev, EQ_next, TimeRange, side_tmp, refraction.forTracking, RateA1, RateA2);
+  const Coord_IN instr = isMovingTo() ? getInstrTarget() : getInstr();
+  double RateA1 = 0.0, RateA2 = 0.0;
+  alignment.conv.axisTrackingRates(*localSite.latitude() * DEG_TO_RAD,
+                                   instr.Axis1(), instr.Axis2(),
+                                   refrOptForTracking(),
+                                   tracking.RequestedTrackingRateHA,
+                                   tracking.RequestedTrackingRateDEC,
+                                   RateA1, RateA2);
   axes.staA1.RequestedTrackingRate = min(max(RateA1, -16.0), 16.0);
   axes.staA2.RequestedTrackingRate = min(max(RateA2, -16.0), 16.0);
 }

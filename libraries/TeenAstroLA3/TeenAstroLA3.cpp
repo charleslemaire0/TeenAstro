@@ -31,7 +31,10 @@ double LA3::dotProduct(const double(&a)[3], const double(&b)[3]) {
 }
 
 double LA3::angle2Vectors(const double(&a)[3], const double(&b)[3]) {
-	return acos(dotProduct(a,b) / (norm(a) * norm(b)));
+	double c = dotProduct(a, b) / (norm(a) * norm(b));
+	if (c >= 1.0) return 0.0;
+	if (c <= -1.0) return M_PI;
+	return acos(c);
 }
 
 // Calculate the 2-norm of a 3-vector, i.e. its Euclidean length
@@ -235,76 +238,72 @@ void LA3::getEulerRx0RyRx1(const double(&r)[3][3], double& thetaX0, double& thet
 // Calculate Euler Angle (in radians) from Matrix()
 void LA3::getEulerRzRxRy(const double(&r)[3][3], double& thetaZ, double& thetaX, double& thetaY)
 {
-	if (r[2][1] < +1)
-	{
-		if (r[2][1] > -1)
-		{
-			thetaX = asin(r[2][1]);
-			thetaZ = atan2(-r[0][1], r[1][1]);
-			thetaY = atan2(-r[2][0], r[2][2]);
-		}
-		else // r21 = -1
-		{
-			// Not a unique solution : thetaY - thetaZ = atan2(r02 , r00 )
-			thetaX = -M_PI / 2;
-			thetaZ = -atan2(r[0][2], r[0][0]);
-			thetaY = 0;
-		}
-	}
-	else // r21 = +1
-	{
-		// Not a unique solution : thetaY + thetaZ = atan2(r02 , r00 )
-		thetaX = +M_PI / 2;
-		thetaZ = atan2(r[0][2], r[0][0]);
-		thetaY = 0;
-	}
+  const double cosX = sqrt(r[2][0] * r[2][0] + r[2][2] * r[2][2]);
+  if (cosX > 1e-12)
+  {
+    thetaX = atan2(r[2][1], cosX);
+    thetaZ = atan2(-r[0][1], r[1][1]);
+    thetaY = atan2(-r[2][0], r[2][2]);
+  }
+  else if (r[2][1] < 0) // r21 = -1
+  {
+    // Not a unique solution : thetaY - thetaZ = atan2(r02 , r00 )
+    thetaX = -M_PI / 2;
+    thetaZ = -atan2(r[0][2], r[0][0]);
+    thetaY = 0;
+  }
+  else // r21 = +1
+  {
+    // Not a unique solution : thetaY + thetaZ = atan2(r02 , r00 )
+    thetaX = +M_PI / 2;
+    thetaZ = atan2(r[0][2], r[0][0]);
+    thetaY = 0;
+  }
 }
 
 // Calculate Euler Angle (in radians) from Matrix()
 void LA3::getEulerRzRyRx(const double(&r)[3][3], double& thetaZ, double& thetaY, double& thetaX)
 {
-	if (r[2][0] < +1)
-	{
-		if (r[2][0] > -1)
-		{
-			thetaY = asin(-r[2][0]);
-			thetaZ = atan2(r[1][0], r[0][0]);
-			thetaX = atan2(r[2][1], r[2][2]);
-		}
-		else // r21 = -1
-		{
-			// Not a unique solution : thetaX - thetaZ = atan2(-r12 , r11 )
-			thetaY = +M_PI / 2;
-			thetaZ = -atan2(r[1][2], r[1][1]);
-			thetaX = 0;
-		}
-	}
-	else // r21 = +1
-	{
-		// Not a unique solution : thetaX + thetaZ = atan2(-r12 , r11 )
-		thetaY = -M_PI / 2;
-		thetaZ = atan2(-r[1][2], r[1][1]);
-		thetaX = 0;
-	}
+  const double cosY = sqrt(r[0][0] * r[0][0] + r[1][0] * r[1][0]);
+  if (cosY > 1e-12)
+  {
+    thetaY = atan2(-r[2][0], cosY);
+    thetaZ = atan2(r[1][0], r[0][0]);
+    thetaX = atan2(r[2][1], r[2][2]);
+  }
+  else if (r[2][0] < 0) // r20 = -1 => thetaY = +pi/2
+  {
+    // Not a unique solution : thetaX - thetaZ = atan2(-r12 , r11 )
+    thetaY = +M_PI / 2;
+    thetaZ = -atan2(r[1][2], r[1][1]);
+    thetaX = 0;
+  }
+  else // r20 = +1 => thetaY = -pi/2
+  {
+    // Not a unique solution : thetaX + thetaZ = atan2(-r12 , r11 )
+    thetaY = -M_PI / 2;
+    thetaZ = atan2(-r[1][2], r[1][1]);
+    thetaX = 0;
+  }
 }
 
 void LA3::getEulerRxRyRz(const double(&r)[3][3], double& thetaX, double& thetaY, double& thetaZ)
 {
-  if (r[0][2] < +1)
+  // atan2 rather than asin: T is only orthonormal to single precision, so a row
+  // norm of 1 - 3e-7 would cap asin(r02) about 2.7 arcmin short of +-90 degrees.
+  const double cosY = sqrt(r[0][0] * r[0][0] + r[0][1] * r[0][1]);
+  if (cosY > 1e-12)
   {
-    if (r[0][2] > -1)
-    {
-      thetaY = asin(r[0][2]);
-      thetaX = atan2(-r[1][2], r[2][2]);
-      thetaZ = atan2(-r[0][1], r[0][0]);
-    }
-    else // r02 = -1
-    {
-      // Not a unique solution : thetaZ - thetaX = atan2 ( r10 , r11 )
-      thetaY = -M_PI / 2;
-      thetaX = 0;
-      thetaZ = atan2(r[1][0], r[1][1]);
-    }
+    thetaY = atan2(r[0][2], cosY);
+    thetaX = atan2(-r[1][2], r[2][2]);
+    thetaZ = atan2(-r[0][1], r[0][0]);
+  }
+  else if (r[0][2] < 0) // r02 = -1
+  {
+    // Not a unique solution : thetaZ - thetaX = atan2 ( r10 , r11 )
+    thetaY = -M_PI / 2;
+    thetaX = 0;
+    thetaZ = atan2(r[1][0], r[1][1]);
   }
   else // r02 = +1
   {

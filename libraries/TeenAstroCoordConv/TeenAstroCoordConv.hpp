@@ -250,6 +250,20 @@ public:
 	/// RMS residual recorded by the last successful fitRigidModel() (radians).
 	double getRigidRms() const { return rigidRms; }
 
+	/**
+	 * Instantaneous instrument-axis tracking rates (multiples of 15"/s sidereal)
+	 * at raw motor-frame angles (\p axis1Rad, \p axis2Rad) for sky rates
+	 * \p rateHA (multiples of 15"/s, positive west) and \p rateDEC (arcsec/s,
+	 * positive north).
+	 *
+	 * Evaluates the exact 3D vector kinematics and 2x2 HeadGeom Jacobian with no
+	 * finite-difference time window and no spherical-coordinate wrap near the
+	 * celestial pole or the zenith.
+	 */
+	void axisTrackingRates(double latRad, double axis1Rad, double axis2Rad,
+	                       LA3::RefrOpt refrTrack, double rateHA, double rateDEC,
+	                       double &outRateA1, double &outRateA2) const;
+
 protected:
 
 	// Build coordinate system transformation matrix

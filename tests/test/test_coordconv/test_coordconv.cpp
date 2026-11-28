@@ -352,6 +352,108 @@ void test_full_chain_with_refraction() {
 }
 
 // =====================================================================
+//  8. Near-pole and near-zenith pointing & tracking rates
+// =====================================================================
+
+static void buildSyntheticGem(CoordConv &cc, double latRad) {
+    cc.clean();
+    const double sign = latRad >= 0.0 ? 1.0 : -1.0;
+    const double deg = M_PI / 180.0;
+    Coord_HO ho1(0, 45.0 * deg, 90.0 * deg, false);
+    Coord_EQ eq1 = ho1.To_Coord_EQ(latRad);
+    Coord_IN in1(0, sign * eq1.Dec(), sign * eq1.Ha() - M_PI_2);
+    Coord_HO ho2(0, 45.0 * deg, 270.0 * deg, false);
+    Coord_EQ eq2 = ho2.To_Coord_EQ(latRad);
+    Coord_IN in2(0, sign * eq2.Dec(), sign * eq2.Ha() - M_PI_2);
+    cc.addReference(ho1.direct_Az_S(), ho1.Alt(), in1.Axis1_direct(), in1.Axis2());
+    cc.addReference(ho2.direct_Az_S(), ho2.Alt(), in2.Axis1_direct(), in2.Axis2());
+}
+
+void test_gem_pointing_and_rate_up_to_exact_pole() {
+    const double deg = M_PI / 180.0;
+    const double lat = 48.8 * deg;
+    const LA3::RefrOpt noRefr = {false, 10.0, 1010.0};
+    CoordConv gem;
+    buildSyntheticGem(gem, lat);
+
+    // Double-precision polar factor leaves zero synthetic pole offset.
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0.0, gem.polErrorDeg(lat, PE_POL_W) * 3600.0);
+
+    // Pointing and tracking rate stay exact all the way to 89.9999 deg and at 90 deg.
+    const double decs[] = {89.0, 89.9, 89.99, 89.999, 89.9999};
+    for (unsigned i = 0; i < sizeof(decs) / sizeof(decs[0]); i++) {
+        Coord_EQ eq(0, decs[i] * deg, 15.0 * deg);
+        Coord_IN in = eq.To_Coord_IN(lat, noRefr, gem.Tinv, gem.head, false);
+        Coord_EQ back = in.To_Coord_EQ(gem.T, noRefr, lat, gem.head);
+        TEST_ASSERT_DOUBLE_WITHIN(1e-10, eq.Dec(), back.Dec());
+        TEST_ASSERT_DOUBLE_WITHIN(1e-7, eq.Ha(), back.Ha());
+
+        double r1 = 0.0, r2 = 0.0;
+        gem.axisTrackingRates(lat, in.Axis1(), in.Axis2(), noRefr, 1.0, 0.0, r1, r2);
+        TEST_ASSERT_DOUBLE_WITHIN(1e-9, 1.0, r1);
+        TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0.0, r2);
+    }
+
+    // At the exact pole (axis2 = +90 deg), axis1 still tracks at 1x sidereal.
+    double rPole1 = 0.0, rPole2 = 0.0;
+    gem.axisTrackingRates(lat, 0.0, M_PI_2, noRefr, 1.0, 0.0, rPole1, rPole2);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 1.0, rPole1);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0.0, rPole2);
+}
+
+void test_altaz_tracking_rate_near_zenith_no_sign_inversion() {
+    const double deg = M_PI / 180.0;
+    const double lat = 48.8 * deg;
+    const LA3::RefrOpt noRefr = {false, 10.0, 1010.0};
+    CoordConv az;
+    az.addReference(0.0, 0.0, 0.0, 0.0);
+    az.addReference(M_PI_2, 0.0, M_PI_2, 0.0);
+
+    // Along Dec = lat with tiny HA offsets (0.001 deg = 3.6 arcsec off zenith),
+    // dAz/dHa -> 0.5 * sin(lat) and dAlt/dHa -> -+cos(lat) with no sign flip.
+    const double has[] = {-0.05, -0.001, 0.001, 0.05};
+    for (unsigned i = 0; i < sizeof(has) / sizeof(has[0]); i++) {
+        Coord_EQ eq(0, lat, has[i] * deg);
+        Coord_IN in = eq.To_Coord_IN(lat, noRefr, az.Tinv, az.head, false);
+        double r1 = 0.0, r2 = 0.0;
+        az.axisTrackingRates(lat, in.Axis1(), in.Axis2(), noRefr, 1.0, 0.0, r1, r2);
+        TEST_ASSERT_DOUBLE_WITHIN(1e-4, 0.5 * sin(lat), r1);
+        const double expectedAltRate = (has[i] > 0 ? -1.0 : 1.0) * cos(lat);
+        TEST_ASSERT_DOUBLE_WITHIN(1e-4, expectedAltRate, r2);
+    }
+}
+
+void test_tracking_rate_matches_infinitesimal_fd_with_refraction_and_head() {
+    const double deg = M_PI / 180.0;
+    const double lat = 48.8 * deg;
+    const LA3::RefrOpt refr = {true, 10.0, 1010.0};
+    CoordConv gem;
+    gem.setPoleError(lat, 0.35 * deg, -0.2 * deg, M_PI_2 + 0.1 * deg);
+    gem.head = HeadModel(0.15 * deg, -0.1 * deg, 0.05 * deg);
+
+    // Beyond-pole pose with refraction, misaligned pole, rigid head, and Dec drift.
+    const double ha = 25.0 * deg, dec = 88.5 * deg;
+    const double rHA = 1.02, rDEC = -3.0;
+    Coord_EQ eq(0, dec, ha);
+    Coord_IN in = eq.To_Coord_IN(lat, refr, gem.Tinv, gem.head, true);
+
+    double ex1 = 0.0, ex2 = 0.0;
+    gem.axisTrackingRates(lat, in.Axis1(), in.Axis2(), refr, rHA, rDEC, ex1, ex2);
+
+    const double dt = 1e-3; // seconds
+    const double dHa = rHA * dt * 15.0 / 3600.0 * deg;
+    const double dDec = rDEC * dt / 3600.0 * deg;
+    Coord_IN inPrev = Coord_EQ(0, dec - dDec, ha - dHa).To_Coord_IN(lat, refr, gem.Tinv, gem.head, true);
+    Coord_IN inNext = Coord_EQ(0, dec + dDec, ha + dHa).To_Coord_IN(lat, refr, gem.Tinv, gem.head, true);
+    const double scale = 3600.0 / (2.0 * dt * 15.0) * (180.0 / M_PI);
+    const double fd1 = (inNext.Axis1() - inPrev.Axis1()) * scale;
+    const double fd2 = (inNext.Axis2() - inPrev.Axis2()) * scale;
+
+    TEST_ASSERT_DOUBLE_WITHIN(1e-4, fd1, ex1);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-4, fd2, ex2);
+}
+
+// =====================================================================
 //  main
 // =====================================================================
 void setUp()    {}
@@ -391,6 +493,11 @@ int main(int argc, char **argv) {
     RUN_TEST(test_full_chain_with_rotation);
     RUN_TEST(test_eq_lo_roundtrip_with_coordconv);
     RUN_TEST(test_full_chain_with_refraction);
+
+    // Near-pole and near-zenith pointing & tracking rates
+    RUN_TEST(test_gem_pointing_and_rate_up_to_exact_pole);
+    RUN_TEST(test_altaz_tracking_rate_near_zenith_no_sign_inversion);
+    RUN_TEST(test_tracking_rate_matches_infinitesimal_fd_with_refraction_and_head);
 
     return UNITY_END();
 }
