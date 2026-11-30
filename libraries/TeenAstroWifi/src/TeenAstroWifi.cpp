@@ -178,54 +178,39 @@ const char html_main_css_control4[] PROGMEM =
 #ifdef SHC_WITH_DISPLAY
 static uint8_t s_handOledModel = 0;
 static uint8_t s_handOledSub = 0;
-static bool s_handOledSubUsed = false;
 
-void TeenAstroWifi::setHandDisplay(uint8_t model, uint8_t submodel, bool subUsed)
+void TeenAstroWifi::setHandDisplay(uint8_t model, uint8_t submodel, bool)
 {
   s_handOledModel = model;
   s_handOledSub = submodel;
-  s_handOledSubUsed = subUsed;
 }
 
+// " · OLED SSD1309 · sub 0" on the SHC version line.
 static void appendHandDisplay(String& data)
 {
-  if (s_handOledModel == 0)
-    return;
-  data += "<br>OLED ";
-  char subDigit = (s_handOledSub < 10) ? (char)('0' + s_handOledSub) : '?';
+  const char* name = nullptr;
   switch (s_handOledModel)
   {
-  case 1:
-    data += "SH1106";
-    if (s_handOledSubUsed)
-    {
-      data += " &middot; sub ";
-      data += subDigit;
-      data += (s_handOledSub == 1) ? " winstar" : " noname";
-    }
-    else
-    {
-      data += " &middot; sub ";
-      data += subDigit;
-      data += " ignored";
-    }
-    break;
-  case 2:
-    data += "SSD1306 &middot; no submodel";
-    break;
-  case 3:
-    data += "SSD1309 &middot; sub ";
-    data += subDigit;
-    data += (s_handOledSub == 1) ? " &middot; offset 2" : " &middot; offset 0";
-    break;
-  default:
-    break;
+  case 1: name = "SH1106"; break;
+  case 2: name = "SSD1306"; break;
+  case 3: name = "SSD1309"; break;
+  default: break;
   }
+  if (name == nullptr)
+    return;
+  data += " &middot; OLED ";
+  data += name;
+  data += " &middot; sub ";
+  data += (s_handOledSub < 10) ? (char)('0' + s_handOledSub) : '?';
 }
 #endif
 
 const char html_header1[] PROGMEM = "<div class='hdr'><span class='hdr-title'>\n";
+#ifdef SHC_WITH_DISPLAY
+const char html_header2[] PROGMEM = "</span><span class='hdr-info'>TeenAstro SHC " ShownFirmwareVersion;
+#else
 const char html_header2[] PROGMEM = "</span><span class='hdr-info'>" Product " " ShownFirmwareVersion "<br>Main Unit \n";
+#endif
 const char html_header3[] PROGMEM = "</span></div>\n";
 const char html_header4[] PROGMEM = "</nav><div class='content'>\r\n";
 
@@ -511,6 +496,10 @@ void TeenAstroWifi::preparePage(String &data, ServerPage page)
   data += FPSTR(html_header1);
   if (ta_MountStatus.hasInfoV()) data += ta_MountStatus.getVP(); else data += "Connection lost";
   data += FPSTR(html_header2);
+#ifdef SHC_WITH_DISPLAY
+  appendHandDisplay(data);
+  data += "<br>Main Unit ";
+#endif
   if (ta_MountStatus.hasInfoV())
   {
     data += ta_MountStatus.getVN();
@@ -522,9 +511,6 @@ void TeenAstroWifi::preparePage(String &data, ServerPage page)
     data += stepperDriverName(driverCached ? ta_MountStatus.getDriverTypeCached() : ta_MountStatus.getDriverType());
   }
   else data += "?";
-#ifdef SHC_WITH_DISPLAY
-  appendHandDisplay(data);
-#endif
   data += FPSTR(html_header3);
 
   // Navigation with hamburger toggle for mobile
