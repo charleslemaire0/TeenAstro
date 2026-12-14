@@ -401,6 +401,107 @@ void test_gem_pointing_and_rate_up_to_exact_pole() {
     TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0.0, rPole2);
 }
 
+// Refraction pulls the reported altitude off the pole. Without a special case
+// the RA-axis angle is then stored as field rotation and hour angle freezes,
+// so an equatorial mount at home does not change RA when the RA axis turns.
+void test_refraction_at_pole_keeps_hour_angle_on_ra_axis() {
+    const double deg = M_PI / 180.0;
+    const double lat = 48.8 * deg;
+    const LA3::RefrOpt refr = {true, 10.0, 1010.0};
+    CoordConv gem;
+    buildSyntheticGem(gem, lat);
+
+    const double a1s[] = {0.0, 15.0, 30.0, 90.0, -30.0};
+    double prev = 0.0;
+    for (unsigned i = 0; i < sizeof(a1s) / sizeof(a1s[0]); i++) {
+        Coord_IN in(0.0, M_PI_2, a1s[i] * deg);
+        Coord_EQ geo = in.To_Coord_EQ(gem.T, NO_REFR, lat, gem.head);
+        Coord_EQ eq = in.To_Coord_EQ(gem.T, refr, lat, gem.head);
+        TEST_ASSERT_DOUBLE_WITHIN(1e-8, M_PI_2, eq.Dec());
+        TEST_ASSERT_DOUBLE_WITHIN(1e-8, geo.Ha(), eq.Ha());
+        TEST_ASSERT_DOUBLE_WITHIN(1e-8, 0.0, eq.FrE());
+        if (i > 0)
+            TEST_ASSERT_TRUE(fabs(eq.Ha() - prev) > 10.0 * deg);
+        prev = eq.Ha();
+    }
+
+    // Just past the pole the field is flipped. Refraction must not unwind that.
+    Coord_IN past(0.0, 90.01 * deg, 30.0 * deg);
+    Coord_EQ pastGeo = past.To_Coord_EQ(gem.T, NO_REFR, lat, gem.head);
+    Coord_EQ pastRef = past.To_Coord_EQ(gem.T, refr, lat, gem.head);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-6, pastGeo.Ha(), pastRef.Ha());
+
+    // Away from the pole, refraction still shifts the pointing.
+    Coord_IN mid(0.0, 45.0 * deg, 30.0 * deg);
+    Coord_EQ midGeo = mid.To_Coord_EQ(gem.T, NO_REFR, lat, gem.head);
+    Coord_EQ midRef = mid.To_Coord_EQ(gem.T, refr, lat, gem.head);
+    TEST_ASSERT_TRUE(fabs(midRef.Dec() - midGeo.Dec()) > 1e-4);
+
+    // Southern model: home (axis2 = +90) is the south celestial pole.
+    CoordConv gemS;
+    buildSyntheticGem(gemS, -35.0 * deg);
+    Coord_EQ s0 = Coord_IN(0.0, M_PI_2, 0.0).To_Coord_EQ(gemS.T, refr, -35.0 * deg, gemS.head);
+    Coord_EQ s1 = Coord_IN(0.0, M_PI_2, 30.0 * deg).To_Coord_EQ(gemS.T, refr, -35.0 * deg, gemS.head);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-6, -M_PI_2, s0.Dec());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-6, -M_PI_2, s1.Dec());
+    TEST_ASSERT_TRUE(fabs(s1.Ha() - s0.Ha()) > 20.0 * deg);
+}
+
+static void buildSyntheticAltAz(CoordConv &cc, bool south) {
+    cc.clean();
+    const double rot = south ? M_PI : 0.0;
+    cc.addReference(0.0, 0.0, rot, 0.0);
+    cc.addReference(M_PI_2, 0.0, rot + M_PI_2, 0.0);
+}
+
+// Alt-az gimbal lock is the zenith, not the celestial pole. Refraction is
+// zero looking straight up, and the singular extractor keeps the azimuth
+// axis in azimuth. A step in azimuth at the pole must leave the pole.
+void test_altaz_zenith_azimuth_follows_axis_with_refraction() {
+    const double deg = M_PI / 180.0;
+    const double lat = 48.8 * deg;
+    const LA3::RefrOpt refr = {true, 10.0, 1010.0};
+    CoordConv az;
+    buildSyntheticAltAz(az, false);
+
+    const double a1s[] = {0.0, 15.0, 30.0, 90.0, -45.0};
+    double prevAz = 0.0;
+    for (unsigned i = 0; i < sizeof(a1s) / sizeof(a1s[0]); i++) {
+        Coord_IN in(0.0, M_PI_2, a1s[i] * deg);
+        Coord_HO geo = in.To_Coord_HO(az.T, NO_REFR, az.head);
+        Coord_HO ho = in.To_Coord_HO(az.T, refr, az.head);
+        TEST_ASSERT_DOUBLE_WITHIN(1e-8, M_PI_2, ho.Alt());
+        TEST_ASSERT_DOUBLE_WITHIN(1e-6, geo.Az(), ho.Az());
+        if (i > 0)
+            TEST_ASSERT_TRUE(fabs(LA3::modRad(ho.Az() - prevAz)) > 10.0 * deg);
+        prevAz = ho.Az();
+
+        Coord_IN back = Coord_HO(0.0, M_PI_2, geo.Az(), false).To_Coord_IN(az.Tinv, az.head, false);
+        TEST_ASSERT_DOUBLE_WITHIN(1e-6, 0.0, LA3::modRad(back.Axis1() - a1s[i] * deg));
+        TEST_ASSERT_DOUBLE_WITHIN(1e-6, M_PI_2, back.Axis2());
+    }
+
+    Coord_IN past(0.0, 90.01 * deg, 30.0 * deg);
+    Coord_HO pastGeo = past.To_Coord_HO(az.T, NO_REFR, az.head);
+    Coord_HO pastRef = past.To_Coord_HO(az.T, refr, az.head);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-4, pastGeo.Az(), pastRef.Az());
+
+    Coord_IN atPole = Coord_EQ(0.0, M_PI_2, 0.0).To_Coord_IN(lat, NO_REFR, az.Tinv, az.head, false);
+    Coord_EQ onPole = Coord_IN(0.0, atPole.Axis2(), atPole.Axis1()).To_Coord_EQ(az.T, refr, lat, az.head);
+    Coord_EQ stepped = Coord_IN(0.0, atPole.Axis2(), atPole.Axis1() + 15.0 * deg).To_Coord_EQ(az.T, refr, lat, az.head);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-6, M_PI_2, onPole.Dec());
+    TEST_ASSERT_TRUE(fabs(stepped.Dec() - onPole.Dec()) > 5.0 * deg);
+    TEST_ASSERT_TRUE(fabs(LA3::modRad(stepped.Ha() - onPole.Ha())) > 5.0 * deg);
+
+    CoordConv azS;
+    buildSyntheticAltAz(azS, true);
+    Coord_HO s0 = Coord_IN(0.0, M_PI_2, 0.0).To_Coord_HO(azS.T, refr, azS.head);
+    Coord_HO s1 = Coord_IN(0.0, M_PI_2, 30.0 * deg).To_Coord_HO(azS.T, refr, azS.head);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-6, M_PI_2, s0.Alt());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-6, M_PI_2, s1.Alt());
+    TEST_ASSERT_TRUE(fabs(LA3::modRad(s1.Az() - s0.Az())) > 20.0 * deg);
+}
+
 void test_altaz_tracking_rate_near_zenith_no_sign_inversion() {
     const double deg = M_PI / 180.0;
     const double lat = 48.8 * deg;
@@ -496,6 +597,8 @@ int main(int argc, char **argv) {
 
     // Near-pole and near-zenith pointing & tracking rates
     RUN_TEST(test_gem_pointing_and_rate_up_to_exact_pole);
+    RUN_TEST(test_refraction_at_pole_keeps_hour_angle_on_ra_axis);
+    RUN_TEST(test_altaz_zenith_azimuth_follows_axis_with_refraction);
     RUN_TEST(test_altaz_tracking_rate_near_zenith_no_sign_inversion);
     RUN_TEST(test_tracking_rate_matches_infinitesimal_fd_with_refraction_and_head);
 

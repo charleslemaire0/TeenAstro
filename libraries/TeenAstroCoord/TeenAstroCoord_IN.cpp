@@ -3,6 +3,45 @@
 #include "TeenAstroCoord_HO.hpp"
 #include <math.h>
 
+namespace {
+
+// Inside this band the mount is on the pole and refraction must not be
+// allowed to move the hour angle. Outside it, refraction is left as it is.
+const double kPoleInner = 1.0 * M_PI / 180.0;
+const double kPoleOuter = 3.0 * M_PI / 180.0;
+
+double distToPole(double dec)
+{
+  return fabs(M_PI_2 - fabs(dec));
+}
+
+double blendAngle(double from, double to, double w)
+{
+  return LA3::modRad(from + w * LA3::modRad(to - from));
+}
+
+// At the pole, Rx and Rz are the same rotation. Refraction shifts the
+// reported altitude off the pole, and the extractor then parks the whole
+// RA-axis angle in field rotation, so hour angle stays put while the axis
+// turns. The unrefracted solution already assigns that angle to hour angle.
+// Use it on the pole, and blend back to the refracted solution over the
+// next two degrees so a slew through the band does not jump.
+Coord_EQ keepPoleHourAngle(Coord_EQ geo, Coord_EQ ref)
+{
+  const double poleDist = distToPole(geo.Dec());
+  if (poleDist >= kPoleOuter)
+    return ref;
+  if (poleDist <= kPoleInner)
+    return geo;
+  const double t = (kPoleOuter - poleDist) / (kPoleOuter - kPoleInner);
+  const double w = t * t * (3.0 - 2.0 * t);
+  return Coord_EQ(blendAngle(ref.FrE(), geo.FrE(), w),
+                   (1.0 - w) * ref.Dec() + w * geo.Dec(),
+                   blendAngle(ref.Ha(), geo.Ha(), w));
+}
+
+}
+
 
 Coord_IN::Coord_IN(double Axis3, double Axis2, double Axis1) :
   Coord3R(
@@ -32,7 +71,14 @@ Coord_HO Coord_IN::To_Coord_HO(const double(&missaligmentinv)[3][3], RefrOpt Opt
 };
 Coord_EQ Coord_IN::To_Coord_EQ(const double(&missaligmentinv)[3][3], RefrOpt Opt, double Lat)
 {
-  return To_Coord_HO(missaligmentinv, Opt).To_Coord_EQ(Lat);
+  if (!Opt.use)
+    return To_Coord_HO(missaligmentinv, Opt).To_Coord_EQ(Lat);
+  LA3::RefrOpt off = Opt;
+  off.use = false;
+  Coord_EQ geo = To_Coord_HO(missaligmentinv, off).To_Coord_EQ(Lat);
+  if (distToPole(geo.Dec()) <= kPoleInner)
+    return geo;
+  return keepPoleHourAngle(geo, To_Coord_HO(missaligmentinv, Opt).To_Coord_EQ(Lat));
 };
 Coord_HO Coord_IN::To_Coord_HO(const double(&missaligmentinv)[3][3], RefrOpt Opt, const HeadModel &head)
 {
@@ -55,7 +101,14 @@ Coord_HO Coord_IN::To_Coord_HO(const double(&missaligmentinv)[3][3], RefrOpt Opt
 };
 Coord_EQ Coord_IN::To_Coord_EQ(const double(&missaligmentinv)[3][3], RefrOpt Opt, double Lat, const HeadModel &head)
 {
-  return To_Coord_HO(missaligmentinv, Opt, head).To_Coord_EQ(Lat);
+  if (!Opt.use)
+    return To_Coord_HO(missaligmentinv, Opt, head).To_Coord_EQ(Lat);
+  LA3::RefrOpt off = Opt;
+  off.use = false;
+  Coord_EQ geo = To_Coord_HO(missaligmentinv, off, head).To_Coord_EQ(Lat);
+  if (distToPole(geo.Dec()) <= kPoleInner)
+    return geo;
+  return keepPoleHourAngle(geo, To_Coord_HO(missaligmentinv, Opt, head).To_Coord_EQ(Lat));
 };
 double Coord_IN::Axis3()
 {
