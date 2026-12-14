@@ -76,8 +76,10 @@ Four conventions; all handle gimbal lock.
 **Topocentric → Apparent (Saemundsson, Meeus 16.4):**  
 TPC = (P/1010)·(283/(273+T)), R = (1.02/tan(h°+10.3/(h°+5.11)) + 0.0019279)·TPC, Alt_app = Alt_true + R·π/10800. Not applied if Alt < −0.06 rad or `Opt.use` false.
 
-**Apparent → Topocentric (Bennett, Meeus 16.3):**  
-R = (1.0/tan(h°+7.31/(h°+4.4)) + 0.0013515)·TPC, Alt_true = Alt_app − R·π/10800.
+**Apparent → Topocentric:** exact inverse of Saemundsson via Newton-Raphson,
+seeded by Bennett (Meeus Eq. 16.3). Three iterations reach machine precision
+(~1e-15 rad), so EQ ↔ HO round-trips close exactly and a mount polar-aligned
+to the refracted pole lands on the exact topocentric pole.
 
 ---
 

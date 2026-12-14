@@ -375,8 +375,8 @@ void test_refraction_roundtrip_45() {
     LA3::Topocentric2Apparent(alt, STD_REFR_LA3);
     TEST_ASSERT_TRUE(alt > original);
     LA3::Apparent2Topocentric(alt, STD_REFR_LA3);
-    // Saemundsson/Bennett pair: consistent to ~0.4 arcsecond = 7e-6 rad
-    TEST_ASSERT_DOUBLE_WITHIN(1e-5, original, alt);
+    // Exact Newton inverse of Saemundsson: round-trips to machine precision
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, original, alt);
 }
 
 void test_refraction_roundtrip_5() {
@@ -384,8 +384,7 @@ void test_refraction_roundtrip_5() {
     double original = alt;
     LA3::Topocentric2Apparent(alt, STD_REFR_LA3);
     LA3::Apparent2Topocentric(alt, STD_REFR_LA3);
-    // At low altitude the Saemundsson/Bennett discrepancy grows to ~2-3 arcsec
-    TEST_ASSERT_DOUBLE_WITHIN(2e-5, original, alt);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, original, alt);
 }
 
 void test_refraction_roundtrip_80() {
@@ -393,7 +392,7 @@ void test_refraction_roundtrip_80() {
     double original = alt;
     LA3::Topocentric2Apparent(alt, STD_REFR_LA3);
     LA3::Apparent2Topocentric(alt, STD_REFR_LA3);
-    TEST_ASSERT_DOUBLE_WITHIN(1e-5, original, alt);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, original, alt);
 }
 
 void test_refraction_disabled() {

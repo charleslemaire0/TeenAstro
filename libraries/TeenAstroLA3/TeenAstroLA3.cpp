@@ -318,31 +318,58 @@ void LA3::getEulerRxRyRz(const double(&r)[3][3], double& thetaX, double& thetaY,
 // Coordinate conversion
 // Topocentric <-> Apparent conversions
 //
-// Standard Saemundsson / Bennett pair from Meeus, "Astronomical Algorithms",
-// Equations 16.4 and 16.3.  These are the same formulas used by Stellarium
-// and match the Nautical Almanac to < 0.07 arcminute.
-// The two formulas are mutually consistent to ~0.4 arcsecond.
+// Forward refraction uses Saemundsson's formula (Meeus, "Astronomical
+// Algorithms", Eq. 16.4), the same formula used by Stellarium and matching
+// the Nautical Almanac to < 0.07 arcminute.
+//
+// The inverse starts from Bennett's formula (Meeus Eq. 16.3) and refines with
+// Newton-Raphson against Saemundsson so Apparent2Topocentric is the exact
+// mathematical inverse of Topocentric2Apparent to double precision. That keeps
+// EQ <-> HO round-trips exact and ensures a mount polar-aligned to the
+// refracted pole lands on the exact topocentric pole with no special case.
 //
 // Input/output:  Alt in radians,  Pressure in mbar,  Temperature in °C.
 
-// Saemundsson formula (Meeus Eq. 16.4): true altitude -> refraction to ADD
+static double saemundssonRefrRad(double h_rad, double TPC)
+{
+	double h_deg = h_rad * (180.0 / M_PI);
+	double arg   = (h_deg + 10.3 / (h_deg + 5.11)) * (M_PI / 180.0);
+	return (1.02 / tan(arg) + 0.0019279) * TPC * (M_PI / (180.0 * 60.0));
+}
+
+// Saemundsson formula (Meeus Eq. 16.4): true altitude -> apparent altitude
 void LA3::Topocentric2Apparent(double& Alt, RefrOpt Opt)
 {
 	if (!Opt.use || Alt < -0.06) return;  // below ~ -3.5 deg: no correction
-	double h_deg = Alt * (180.0 / M_PI);
-	double TPC   = (Opt.Pressure / 1010.0) * (283.0 / (273.0 + Opt.Temperature));
-	double R     = (1.02 / tan((h_deg + 10.3 / (h_deg + 5.11)) * (M_PI / 180.0)) + 0.0019279) * TPC;
-	Alt += R * (M_PI / (180.0 * 60.0));   // arcminutes -> radians
+	double TPC = (Opt.Pressure / 1010.0) * (283.0 / (273.0 + Opt.Temperature));
+	Alt += saemundssonRefrRad(Alt, TPC);
 }
 
-// Bennett formula (Meeus Eq. 16.3): apparent altitude -> refraction to SUBTRACT
+// Exact inverse of Topocentric2Apparent: apparent altitude -> true altitude
 void LA3::Apparent2Topocentric(double& Alt, RefrOpt Opt)
 {
 	if (!Opt.use || Alt < -0.06) return;  // below ~ -3.5 deg: no correction
-	double h0_deg = Alt * (180.0 / M_PI);
+	double target = Alt;
 	double TPC    = (Opt.Pressure / 1010.0) * (283.0 / (273.0 + Opt.Temperature));
-	double R      = (1.0 / tan((h0_deg + 7.31 / (h0_deg + 4.4)) * (M_PI / 180.0)) + 0.0013515) * TPC;
-	Alt -= R * (M_PI / (180.0 * 60.0));   // arcminutes -> radians
+	// Bennett (Meeus Eq. 16.3) gives an initial guess within ~1-3 arcsec.
+	double h0_deg = target * (180.0 / M_PI);
+	double R0     = (1.0 / tan((h0_deg + 7.31 / (h0_deg + 4.4)) * (M_PI / 180.0)) + 0.0013515) * TPC;
+	double h      = target - R0 * (M_PI / (180.0 * 60.0));
+	// Three Newton steps converge quadratically to machine precision (~1e-15 rad).
+	for (int i = 0; i < 3; i++)
+	{
+		double h_deg = h * (180.0 / M_PI);
+		double denom = h_deg + 5.11;
+		double arg   = (h_deg + 10.3 / denom) * (M_PI / 180.0);
+		double s     = sin(arg);
+		double f     = h + (1.02 / tan(arg) + 0.0019279) * TPC * (M_PI / (180.0 * 60.0)) - target;
+		double df    = 1.0 - (1.02 * TPC * (M_PI / (180.0 * 60.0)) / (s * s)) * (1.0 - 10.3 / (denom * denom));
+		if (fabs(df) < 1e-6) break;
+		double step  = f / df;
+		h -= step;
+		if (fabs(step) < 1e-15) break;
+	}
+	Alt = h;
 }
 
 

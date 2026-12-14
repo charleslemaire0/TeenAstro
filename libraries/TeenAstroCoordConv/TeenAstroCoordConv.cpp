@@ -931,15 +931,7 @@ void CoordConv::axisTrackingRates(double latRad, double axis1Rad, double axis2Ra
   // 3. Topocentric horizontal pointing vector d_topo (exact inverse of Saemundsson).
   double altTopo = altApp;
   if (refrTrack.use && altApp >= -0.06)
-  {
     LA3::Apparent2Topocentric(altTopo, refrTrack);
-    for (int it = 0; it < 2; it++)
-    {
-      double f = altTopo;
-      LA3::Topocentric2Apparent(f, refrTrack);
-      altTopo -= (f - altApp);
-    }
-  }
 
   double d_topo[3];
   if (cosAltApp > 1e-15)
