@@ -3,6 +3,7 @@
 #include "Site.hpp"
 #include "TeenAstoCustomizations.h"
 #include "EEPROM_address.h"
+#include <CommandTypes.h>
 
 uint8_t midx;
 siteDefinition localSite;  // single definition — declared extern in Site.hpp
@@ -717,7 +718,7 @@ void readEEPROMencoder()
   mount.motorsEncoders.encoderA1.isStepRotFix = true;
 #else
   mount.motorsEncoders.encoderA1.pulsePerDegree = 0.01 * XEEPROM.readLong(getMountAddress(EE_encoderA1pulsePerDegree));
-  if (mount.motorsEncoders.encoderA1.pulsePerDegree <= 0 || mount.motorsEncoders.encoderA1.pulsePerDegree > 3600)
+  if (mount.motorsEncoders.encoderA1.pulsePerDegree <= 0 || mount.motorsEncoders.encoderA1.pulsePerDegree > kMaxEncoderPulsePerDegree)
   {
     XEEPROM.writeLong(getMountAddress(EE_encoderA1pulsePerDegree), 100 * pulsePerDegreedefault);
     mount.motorsEncoders.encoderA1.pulsePerDegree = pulsePerDegreedefault;
@@ -741,7 +742,7 @@ void readEEPROMencoder()
   mount.motorsEncoders.encoderA2.isStepRotFix = true;
 #else
   mount.motorsEncoders.encoderA2.pulsePerDegree = 0.01 * XEEPROM.readLong(getMountAddress(EE_encoderA2pulsePerDegree));
-  if (mount.motorsEncoders.encoderA2.pulsePerDegree <= 0 || mount.motorsEncoders.encoderA2.pulsePerDegree > 3600)
+  if (mount.motorsEncoders.encoderA2.pulsePerDegree <= 0 || mount.motorsEncoders.encoderA2.pulsePerDegree > kMaxEncoderPulsePerDegree)
   {
     XEEPROM.writeLong(getMountAddress(EE_encoderA2pulsePerDegree), 100 * pulsePerDegreedefault);
     mount.motorsEncoders.encoderA2.pulsePerDegree = pulsePerDegreedefault;

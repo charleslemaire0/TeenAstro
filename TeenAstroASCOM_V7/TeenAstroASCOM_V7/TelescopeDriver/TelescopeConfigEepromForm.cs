@@ -106,9 +106,9 @@ namespace ASCOM.TeenAstro.Telescope
 
     private void PopulateEncoders()
     {
-      numEnc1Pulse.Value = Clamp(cachedEncoders.Axis1PulseDeg, numEnc1Pulse.Minimum, numEnc1Pulse.Maximum);
+      numEnc1Pulse.Value = ClampDouble(cachedEncoders.Axis1PulseDeg, numEnc1Pulse.Minimum, numEnc1Pulse.Maximum);
       chkEnc1Reverse.Checked = cachedEncoders.Axis1Reverse;
-      numEnc2Pulse.Value = Clamp(cachedEncoders.Axis2PulseDeg, numEnc2Pulse.Minimum, numEnc2Pulse.Maximum);
+      numEnc2Pulse.Value = ClampDouble(cachedEncoders.Axis2PulseDeg, numEnc2Pulse.Minimum, numEnc2Pulse.Maximum);
       chkEnc2Reverse.Checked = cachedEncoders.Axis2Reverse;
       numEncSyncMode.Value = Clamp(cachedEncoders.SyncMode, numEncSyncMode.Minimum, numEncSyncMode.Maximum);
     }
@@ -259,16 +259,30 @@ namespace ASCOM.TeenAstro.Telescope
 
     private void WriteEncoderChanges()
     {
-      if ((int)numEnc1Pulse.Value != cachedEncoders.Axis1PulseDeg)
-        TelescopeHardware.WriteEncoderSetting("PR", ((int)numEnc1Pulse.Value).ToString(CultureInfo.InvariantCulture));
+      if (EncoderPulseChanged(numEnc1Pulse.Value, cachedEncoders.Axis1PulseDeg))
+        TelescopeHardware.WriteEncoderSetting("PR", EncoderPulseWire(numEnc1Pulse.Value));
       if (chkEnc1Reverse.Checked != cachedEncoders.Axis1Reverse)
         TelescopeHardware.WriteEncoderSetting("rR", chkEnc1Reverse.Checked ? "1" : "0");
-      if ((int)numEnc2Pulse.Value != cachedEncoders.Axis2PulseDeg)
-        TelescopeHardware.WriteEncoderSetting("PD", ((int)numEnc2Pulse.Value).ToString(CultureInfo.InvariantCulture));
+      if (EncoderPulseChanged(numEnc2Pulse.Value, cachedEncoders.Axis2PulseDeg))
+        TelescopeHardware.WriteEncoderSetting("PD", EncoderPulseWire(numEnc2Pulse.Value));
       if (chkEnc2Reverse.Checked != cachedEncoders.Axis2Reverse)
         TelescopeHardware.WriteEncoderSetting("rD", chkEnc2Reverse.Checked ? "1" : "0");
       if ((int)numEncSyncMode.Value != cachedEncoders.SyncMode)
         TelescopeHardware.WriteEncoderSetting("O", ((int)numEncSyncMode.Value).ToString(CultureInfo.InvariantCulture));
+    }
+
+    // UI is pulses/degree. Firmware stores pulses/degree × 100.
+    private static bool EncoderPulseChanged(decimal edited, double cached)
+    {
+      return Math.Abs((double)edited - cached) >= 0.005;
+    }
+
+    private static string EncoderPulseWire(decimal pulsesPerDegree)
+    {
+      long wire = (long)Math.Round((double)pulsesPerDegree * 100.0, MidpointRounding.AwayFromZero);
+      if (wire < 1) wire = 1;
+      if (wire > 1000000) wire = 1000000;
+      return wire.ToString(CultureInfo.InvariantCulture);
     }
 
     private void WriteRefractionChanges()
@@ -322,6 +336,14 @@ namespace ASCOM.TeenAstro.Telescope
       if (value < min) return min;
       if (value > max) return max;
       return value;
+    }
+
+    private static decimal ClampDouble(double value, decimal min, decimal max)
+    {
+      decimal d = (decimal)value;
+      if (d < min) return min;
+      if (d > max) return max;
+      return d;
     }
   }
 }

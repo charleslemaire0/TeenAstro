@@ -907,7 +907,7 @@ Ensuite :
 | Rotation E1 / E2 | Sens du codeur |
 | Désactive | Coupe les codeurs, avec redémarrage |
 
-**Pulse par deg** va de 0,50 à 3600 impulsions par degré.
+**Pulse par deg** va de 0,50 à 10000 impulsions par degré. Un codeur en quadrature sur le moteur, avant la réduction, demande plusieurs milliers (1000 ppr × 4 × réduction / 360).
 
 **Auto Sync** : Off, 60', 30', 15', 8', 4', 2', ou On. Le moteur est recalé sur le codeur quand l'écart dépasse le seuil, et seulement hors pointage. **On** recale en permanence dans la tolérance la plus fine prévue par le firmware. **Off** laisse les codeurs informatifs.
 

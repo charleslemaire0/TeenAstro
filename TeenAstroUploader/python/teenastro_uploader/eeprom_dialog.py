@@ -328,17 +328,17 @@ class MountEepromDialog(tk.Toplevel):
             ("enc_sync", 0),
         ):
             self._var(key, default)
-        p1 = _spin(f, 0, 360000, width=12)
+        p1 = _spin(f, 0, 1000000, width=12)
         p1.configure(textvariable=self._vars["enc1_pulse"])
-        p2 = _spin(f, 0, 360000, width=12)
+        p2 = _spin(f, 0, 1000000, width=12)
         p2.configure(textvariable=self._vars["enc2_pulse"])
         sync = _spin(f, 0, 7, width=12)
         sync.configure(textvariable=self._vars["enc_sync"])
-        _add_row(f, 0, "Axis1 pulses/100°", p1)
+        _add_row(f, 0, "Axis1 pulses/deg ×100", p1)
         ttk.Checkbutton(f, text="Axis1 reverse", variable=self._vars["enc1_reverse"]).grid(
             row=1, column=0, columnspan=2, sticky="w"
         )
-        _add_row(f, 2, "Axis2 pulses/100°", p2)
+        _add_row(f, 2, "Axis2 pulses/deg ×100", p2)
         ttk.Checkbutton(f, text="Axis2 reverse", variable=self._vars["enc2_reverse"]).grid(
             row=3, column=0, columnspan=2, sticky="w"
         )

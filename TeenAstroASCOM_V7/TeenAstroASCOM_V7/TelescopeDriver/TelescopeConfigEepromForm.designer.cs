@@ -349,9 +349,13 @@ namespace ASCOM.TeenAstro.Telescope
         this.tlpEncoders.Controls.Add(lbl, 0, i);
         this.tlpEncoders.Controls.Add(ctrls[i], 1, i);
       }
-      numEnc1Pulse.Maximum = 99999; numEnc1Pulse.Size = new System.Drawing.Size(100, 20);
+      numEnc1Pulse.DecimalPlaces = 2; numEnc1Pulse.Increment = 0.01M;
+      numEnc1Pulse.Minimum = 0.01M; numEnc1Pulse.Maximum = 10000M;
+      numEnc1Pulse.Size = new System.Drawing.Size(100, 20);
       chkEnc1Reverse.Anchor = System.Windows.Forms.AnchorStyles.Left; chkEnc1Reverse.AutoSize = true;
-      numEnc2Pulse.Maximum = 99999; numEnc2Pulse.Size = new System.Drawing.Size(100, 20);
+      numEnc2Pulse.DecimalPlaces = 2; numEnc2Pulse.Increment = 0.01M;
+      numEnc2Pulse.Minimum = 0.01M; numEnc2Pulse.Maximum = 10000M;
+      numEnc2Pulse.Size = new System.Drawing.Size(100, 20);
       chkEnc2Reverse.Anchor = System.Windows.Forms.AnchorStyles.Left; chkEnc2Reverse.AutoSize = true;
       numEncSyncMode.Maximum = 9; numEncSyncMode.Size = new System.Drawing.Size(100, 20);
 

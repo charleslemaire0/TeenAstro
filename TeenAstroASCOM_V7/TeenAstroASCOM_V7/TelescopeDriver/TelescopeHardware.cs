@@ -2901,9 +2901,10 @@ namespace ASCOM.TeenAstro.Telescope
 
     internal class EncoderSettings
     {
-      public int Axis1PulseDeg;
+      // Pulses per degree of axis rotation (the wire value is this × 100).
+      public double Axis1PulseDeg;
       public bool Axis1Reverse;
-      public int Axis2PulseDeg;
+      public double Axis2PulseDeg;
       public bool Axis2Reverse;
       public int SyncMode;
     }
@@ -3029,9 +3030,10 @@ namespace ASCOM.TeenAstro.Telescope
     public static EncoderSettings ReadEncoderSettings()
     {
       var enc = new EncoderSettings();
-      enc.Axis1PulseDeg = ReadGXInt("EPR");
+      // :GXEPn# returns pulses/degree × 100. Show pulses/degree, same as the web page.
+      enc.Axis1PulseDeg = ReadGXInt("EPR") / 100.0;
       enc.Axis1Reverse = ReadGX("ErR") != "0";
-      enc.Axis2PulseDeg = ReadGXInt("EPD");
+      enc.Axis2PulseDeg = ReadGXInt("EPD") / 100.0;
       enc.Axis2Reverse = ReadGX("ErD") != "0";
       enc.SyncMode = ReadGXInt("EO");
       LogMessage("ReadEncoderSettings", "OK");

@@ -225,10 +225,10 @@ class _Firmware:
             n = int(val)
             return f"{n:02d}*" if 0 <= n <= 181 else None
         if head in ("EPR", "EPD"):
-            if not val or len(val) >= 7:
+            if not val or len(val) > 7:
                 return None
             n = int(val)
-            return str(n) if 0 < n <= 360000 else None
+            return str(n) if 0 < n <= 1000000 else None
         if head in ("ErR", "ErD", "EO"):
             if head == "EO":
                 n = int(val)
@@ -421,8 +421,9 @@ _CASES: list[tuple[str, object, object]] = [
     ("dist_from_pole", 182, KEEP),
     ("enc1_pulse", 1, 1),
     ("enc1_pulse", 360000, 360000),
+    ("enc1_pulse", 1000000, 1000000),
     ("enc1_pulse", 0, KEEP),
-    ("enc1_pulse", 360001, KEEP),
+    ("enc1_pulse", 1000001, KEEP),
     ("enc2_pulse", 2500, 2500),
     ("enc1_reverse", True, True),
     ("enc2_reverse", False, False),

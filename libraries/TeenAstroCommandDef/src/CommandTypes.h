@@ -79,6 +79,12 @@ struct EncoderConfig {
   uint8_t autoSyncMode;
 };
 
+// Pulses per degree of axis rotation. The wire and EEPROM value is this
+// number × 100 (0.01 pulse). 10000 covers a quadrature encoder on the motor,
+// ahead of the reduction (1000 ppr × 4 × 900 / 360).
+constexpr double kMaxEncoderPulsePerDegree = 10000.0;
+constexpr unsigned long kMaxEncoderPulsePerDegreeWire = 1000000UL;
+
 // ---------------------------------------------------------------------------
 //  Focuser configuration
 // ---------------------------------------------------------------------------

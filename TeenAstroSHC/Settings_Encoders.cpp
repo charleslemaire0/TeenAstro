@@ -130,7 +130,8 @@ void SmartHandController::menuCalibrationEncoder()
       exitMenu = true;
       break;
     case 3:
-      DisplayMessageLX200(m_client->completeEncoderCalibration(), false);
+      if (DisplayMessageLX200(m_client->completeEncoderCalibration(), false))
+        ta_MountStatus.updateAllConfig(true);
       exitMenu = true;
       break;
     default:

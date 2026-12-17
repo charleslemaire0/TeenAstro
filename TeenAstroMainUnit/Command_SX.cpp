@@ -152,14 +152,14 @@ static void Command_SX_Encoders()
   break;
   case 'P':
   {
-    // :SXEPn,VVVV# Set pulse per 100deg max
+    // :SXEPn,VVVV#  pulses per degree × 100. Up to 7 digits (10000.00).
     bool ok = false;
     AxisRef* ax = selectAxis(commandState.command[4]);
-    if (ax && (strlen(&commandState.command[6]) > 0) && (strlen(&commandState.command[6]) < 7))
+    if (ax && (strlen(&commandState.command[6]) > 0) && (strlen(&commandState.command[6]) <= 7))
     {
       char* pEnd;
       unsigned long p = strtoul(&commandState.command[6], &pEnd, 10);
-      if (p > 0 && p <= 360000 && !ax->encoder.isPulsePerDegreeFix)
+      if (p > 0 && p <= kMaxEncoderPulsePerDegreeWire && !ax->encoder.isPulsePerDegreeFix)
       {
         ax->encoder.pulsePerDegree = 0.01 * p;
         XEEPROM.writeLong(getMountAddress(ax->eePulsePerDegree), p);

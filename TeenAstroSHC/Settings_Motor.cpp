@@ -241,7 +241,7 @@ bool SmartHandController::menuSetEncoderPulsePerDegree(const uint8_t& axis)
   char text[20];
   ppd /= 100;
   sprintf(text, T_PULSEPERDEGREE " E%u", axis);
-  if (display->UserInterfaceInputValueFloatIncr(&buttonPad, text, "", &ppd, 0.5, 3600.00, 5, 2, 0.01, ""))
+  if (display->UserInterfaceInputValueFloatIncr(&buttonPad, text, "", &ppd, 0.5, (float)kMaxEncoderPulsePerDegree, 8, 2, 0.01, ""))
   {
     ppd *= 100;
     bool ok = DisplayMessageLX200(m_client->writePulsePerDegree(axis, ppd), false);

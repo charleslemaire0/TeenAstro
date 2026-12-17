@@ -15,9 +15,9 @@ const char html_configEncoders_2[] PROGMEM =
 const char html_configPPDAxis[] PROGMEM =
 "<div class='bt'>Encoders of Instrument Axis %d</div>"
 "<form method='get' action='/configuration_encoders.htm'>"
-" <input value='%.2f' type='number' name='ppdEa%d' min='0' max='3600' step='0.01'>"
+" <input value='%.2f' type='number' name='ppdEa%d' min='0' max='%.0f' step='0.01'>"
 "<button type='submit'>Upload</button>"
-" (Pulse per degree axis %d from 0 to 3600)"
+" (Pulse per degree axis %d from 0 to %.0f)"
 "</form>"
 "\r\n";
 
@@ -85,7 +85,8 @@ void TeenAstroWifi::handleConfigurationEncoders()
   {
     const float ppd = (ax == 1 ? (float)ta_MountStatus.getCfgPPD1()
                                : (float)ta_MountStatus.getCfgPPD2()) / 100.0f;
-    snprintf_P(temp, sizeof(temp), html_configPPDAxis, ax, ppd, ax, ax);
+    snprintf_P(temp, sizeof(temp), html_configPPDAxis, ax, ppd, ax,
+               kMaxEncoderPulsePerDegree, ax, kMaxEncoderPulsePerDegree);
     data += temp;
     sendHtml(data);
 
@@ -131,7 +132,7 @@ bool TeenAstroWifi::processConfigurationEncodersGet()
     if (v != "")
     {
       any = true;
-      if ((atof2((char*)v.c_str(), &f)) && ((f > 0) && (f <= 3600)))
+      if ((atof2((char*)v.c_str(), &f)) && ((f > 0) && (f <= kMaxEncoderPulsePerDegree)))
         s_client->writePulsePerDegree(ax, f * 100);
     }
     v = server.arg(argRot);

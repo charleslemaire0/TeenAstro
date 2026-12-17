@@ -909,7 +909,7 @@ Then:
 | Reverse E1 / E2 | Encoder direction |
 | Disable | Turns the encoders off, with a reboot |
 
-**Pulse per deg** runs from 0.50 to 3600 pulses per degree.
+**Pulse per deg** runs from 0.50 to 10000 pulses per degree. A quadrature encoder on the motor, ahead of the gear, needs several thousand (1000 ppr × 4 × gear / 360).
 
 **Auto Sync**: Off, 60', 30', 15', 8', 4', 2', or On. The motor is resynced onto the encoder when the error exceeds the threshold, and only while not slewing. **On** resyncs continuously at the finest tolerance the firmware provides. **Off** leaves the encoders informational.
 

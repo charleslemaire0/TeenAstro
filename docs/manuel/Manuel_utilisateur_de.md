@@ -909,7 +909,7 @@ Danach:
 | Drehung E1 / E2 | Richtung des Encoders |
 | Deaktivieren | Schaltet die Encoder aus, mit Neustart |
 
-**Pulse per deg** geht von 0,50 bis 3600 Impulse je Grad.
+**Pulse per deg** geht von 0,50 bis 10000 Impulse je Grad. Ein Quadratur-Encoder auf dem Motor, vor dem Getriebe, braucht mehrere Tausend (1000 ppr × 4 × Getriebe / 360).
 
 **Auto Sync**: AUS, 60', 30', 15', 8', 4', 2' oder AN. Der Motor wird auf den Encoder gezogen, wenn die Abweichung die Schwelle überschreitet, und nur außerhalb eines Schwenks. **AN** zieht fortlaufend in der feinsten Toleranz, die die Firmware vorsieht. **AUS** lässt die Encoder nur anzeigend.
 

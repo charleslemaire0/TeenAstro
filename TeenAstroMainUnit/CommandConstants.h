@@ -9,6 +9,7 @@
 
 #include <CommandMeta.h>
 #include <CommandReplyLength.h>
+#include <CommandTypes.h>
 
 // Command buffer limits (from protocol: : + cmd + #)
 constexpr int CMD_BUFFER_LEN   = 28;

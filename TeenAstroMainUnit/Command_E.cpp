@@ -5,6 +5,26 @@
 #include "Command.h"
 #include "ValueToString.h"
 
+// Write the resolution and direction computed by :EAE#. Calibration only
+// updated RAM, so a restart restored the previous EEPROM value — and a result
+// above the old 3600 limit was wiped on the next boot.
+static void persistCalibratedEncoder(EncoderAxis& enc, int eePulse, int eeReverse)
+{
+  if (!enc.isPulsePerDegreeFix
+      && enc.pulsePerDegree > 0.0
+      && enc.pulsePerDegree <= kMaxEncoderPulsePerDegree)
+  {
+    unsigned long p = (unsigned long)(enc.pulsePerDegree * 100.0 + 0.5);
+    if (p > 0 && p <= kMaxEncoderPulsePerDegreeWire)
+    {
+      XEEPROM.writeLong(getMountAddress(eePulse), (long)p);
+      enc.pulsePerDegree = 0.01 * (double)p;
+    }
+  }
+  if (!enc.isReverseFix)
+    XEEPROM.write(getMountAddress(eeReverse), enc.reverse ? 1 : 0);
+}
+
 // -----------------------------------------------------------------------------
 //   E - Encoder / push-to  :EAS# :EAE# :EAQ# :ECT# :ECE# :ECS# :ED# :EMS# :EMU# :EMA# :EMQ#
 // -----------------------------------------------------------------------------
@@ -26,11 +46,16 @@ void Command_E() {
     case 'E': {
       // :EAE#  Align Encoder End  TeenAstro specific
       double A1, A2, A3;
-      bool ok;
       mount.getInstrDeg(&A1, &A2, &A3);
-      ok = mount.motorsEncoders.encoderA1.calibrate(A1);
-      ok &= mount.motorsEncoders.encoderA2.calibrate(A2);
-      ok ? replyLongTrue() : replyLongFalse();
+      bool ok1 = mount.motorsEncoders.encoderA1.calibrate(A1);
+      bool ok2 = mount.motorsEncoders.encoderA2.calibrate(A2);
+      if (ok1)
+        persistCalibratedEncoder(mount.motorsEncoders.encoderA1, EE_encoderA1pulsePerDegree, EE_encoderA1reverse);
+      if (ok2)
+        persistCalibratedEncoder(mount.motorsEncoders.encoderA2, EE_encoderA2pulsePerDegree, EE_encoderA2reverse);
+      if ((ok1 || ok2) && !mount.motorsEncoders.enableMotor)
+        mount.updateRatios(true, true);
+      (ok1 && ok2) ? replyLongTrue() : replyLongFalse();
       break;
     }
     case 'Q':
