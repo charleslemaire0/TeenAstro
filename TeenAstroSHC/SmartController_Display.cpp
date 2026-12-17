@@ -521,7 +521,8 @@ void SmartHandController::showStartupButtons(const int pin[7], const bool active
       strcpy(pressed, "(none)");
 
     const unsigned long left = (holdMs - (millis() - t0) + 999) / 1000;
-    char line0[40];
+    // gpios holds up to 39 characters; leave room for " ", 10 digits, "s", and NUL.
+    char line0[sizeof(gpios) + 16];
     snprintf(line0, sizeof(line0), "%s %lus", gpios, left);
 
     display->setFont(u8g2_font_helvR08_te);
@@ -1113,8 +1114,8 @@ void SmartHandController::updateMainDisplay(PAGES page)
           }
           else if (bf > 24)
           {
-            char bfNum[8];
-            sprintf(bfNum, "%d", bf - 24);
+            char bfNum[12];
+            snprintf(bfNum, sizeof(bfNum), "%d", bf - 24);
             cx = u8g2_DrawUTF8(u8g2, 0, y, bfNum);
           }
           u8g2_SetFont(u8g2, savedFont);

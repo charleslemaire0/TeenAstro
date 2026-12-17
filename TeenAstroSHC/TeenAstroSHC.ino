@@ -51,29 +51,6 @@ static void shcStartupLedBlink()
 #endif
 }
 
-#ifdef SHC_DUAL_CORE
-// Network work (web pages, TCP bridge, Alpaca) shares core 0 with the WiFi
-// stack; the display and buttons keep core 1 to themselves in loop().
-static void linkTask(void*)
-{
-  for (;;)
-  {
-    // Polled here even with WiFi off so the display core only reads the cache.
-    ta_MountStatus.updateAllState();
-    TeenAstroWifi::update();
-    // Lets the core-0 idle task run so its watchdog stays fed.
-    vTaskDelay(1);
-  }
-}
-
-static void startDualCore()
-{
-  TeenAstroWifi::setPumpedByTask(true);
-  ta_MountStatus.setBackgroundPolling(true);
-  xTaskCreatePinnedToCore(linkTask, "shcLink", SHC_LINK_STACK, nullptr, SHC_LINK_PRIORITY, nullptr, SHC_LINK_CORE);
-}
-#endif
-
 void setup(void)
 {
   shcStartupLedBlink();

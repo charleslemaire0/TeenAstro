@@ -26,6 +26,10 @@
 // idle task run, or the task watchdog resets the SHC.
 #define SHC_LINK_PRIORITY  0
 #define SHC_LINK_LOST_MS   10000UL
+// Defined in SmartController.cpp. Kept out of the .ino so the Arduino
+// prototype generator does not emit a static declaration on ESP8266,
+// where this block is not compiled.
+void startDualCore();
 #endif
 
 #include "ShcVersion.h"
